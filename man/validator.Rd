@@ -92,7 +92,11 @@ file modification times otherwise); \code{README.md} no longer contains
 the template placeholders written by \code{\link[=create_project_skeleton]{create_project_skeleton()}};
 and R code in \code{.R} files and in \code{.qmd}/\code{.Rmd} code chunks contains
 no \code{setwd()} calls or absolute file paths (e.g., \code{"~/"},
-\code{"/Users/"}, \code{"C:/"}). Comment lines are ignored.
+\code{"/Users/"}, \code{"C:/"}). Comment lines are ignored. If there is a
+\verb{_quarto.yml}, every \code{.qmd} in \verb{code/} is in its \verb{render:} list
+(otherwise rendering the project silently skips it), every file
+listed exists, and processing files are listed before analysis
+files.
 \item \strong{Codebook checks} — Every data file under \verb{data/} is documented,
 by a codebook named after it (e.g.,
 \verb{study-1_stage-processed_data.csv} ->
@@ -103,6 +107,11 @@ codebooks no longer contain the "TO BE COMPLETED MANUALLY"
 placeholders written by the codebook chunk in
 \code{code/processing.qmd}. Undocumented raw data is a warning rather
 than a failure.
+\item \strong{Privacy check} (reported as \code{"WARN"}) — No \code{.csv} or \code{.tsv}
+data file has a column whose name suggests personal data, e.g.,
+the \code{IPAddress}, \code{LocationLatitude}, and \code{RecipientEmail} columns
+that 'Qualtrics' exports by default, names, email addresses, dates
+of birth, or 'Prolific' and 'MTurk' worker IDs.
 \item \strong{psych-DS checks} (reported as \code{"WARN"}) — Data file names follow
 the psych-DS convention of \code{key-value} pairs ending in \verb{_data}
 (leniently for raw data, which often cannot be renamed); data files

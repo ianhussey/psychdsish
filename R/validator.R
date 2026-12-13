@@ -74,6 +74,11 @@
 #'         placeholders written by the codebook chunk in
 #'         `code/processing.qmd`. Undocumented raw data is a warning rather
 #'         than a failure.
+#'   \item **Privacy check** (reported as `"WARN"`) — No `.csv` or `.tsv`
+#'         data file has a column whose name suggests personal data, e.g.,
+#'         the `IPAddress`, `LocationLatitude`, and `RecipientEmail` columns
+#'         that 'Qualtrics' exports by default, names, email addresses, dates
+#'         of birth, or 'Prolific' and 'MTurk' worker IDs.
 #'   \item **psych-DS checks** (reported as `"WARN"`) — Data file names follow
 #'         the psych-DS convention of `key-value` pairs ending in `_data`
 #'         (leniently for raw data, which often cannot be renamed); data files
@@ -1269,6 +1274,56 @@ validator <- function(
         )
       )
     }
+  }
+
+  # column names that suggest data that can identify participants, e.g., the
+  # IP address and location that Qualtrics exports by default
+  privacy_test <- "No columns that may identify participants"
+  identifying <- c(
+    "ip", "ipaddress", "ipaddr",
+    "latitude", "longitude", "locationlatitude", "locationlongitude", "lat", "lon", "lng", "geolocation",
+    "email", "emailaddress", "recipientemail", "recipientfirstname", "recipientlastname",
+    "name", "firstname", "lastname", "fullname", "surname", "participantname",
+    "dob", "dateofbirth", "birthdate", "birthday",
+    "phone", "phonenumber", "telephone", "mobile", "mobilenumber",
+    "address", "streetaddress", "homeaddress", "postcode", "zipcode",
+    "prolificpid", "prolificid", "workerid", "mturkworkerid", "sonaid", "externalreference"
+  )
+  text_data <- data_files[tolower(fs::path_ext(data_files)) %in% c("csv", "tsv")]
+  if (length(text_data)) {
+    flagged <- unlist(lapply(text_data, function(p) {
+      header <- tryCatch(
+        names(utils::read.csv(
+          p,
+          nrows = 1,
+          check.names = FALSE,
+          sep = if (tolower(fs::path_ext(p)) == "tsv") "\t" else ","
+        )),
+        error = function(e) character(0),
+        warning = function(w) character(0)
+      )
+      hits <- header[gsub("[^a-z0-9]", "", tolower(header)) %in% identifying]
+      if (length(hits)) paste0(rel(p), " (", paste(hits, collapse = ", "), ")")
+    }))
+    results <- dplyr::bind_rows(
+      results,
+      mk_warn(
+        privacy_test,
+        length(flagged) == 0,
+        if (length(flagged)) {
+          paste0(
+            "These columns may contain personal data: ",
+            paste(flagged, collapse = "; "),
+            ". If they do, remove them from the files in the project before committing or sharing them, ",
+            "and keep any copy that needs them outside the project. Data already committed stay in the ",
+            "git history and must be purged, e.g., with git filter-repo. If they do not contain personal ",
+            "data, ignore this warning."
+          )
+        } else {
+          ""
+        }
+      )
+    )
   }
 
   # dataset_description.json is optional, but when present it should be one

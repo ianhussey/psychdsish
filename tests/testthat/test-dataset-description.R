@@ -418,3 +418,24 @@ test_that("validator(psychds = TRUE) runs the official psych-DS validator", {
   res <- validator(project_root = root, psychds = TRUE)
   expect_false(test %in% warned_tests(res))
 })
+
+test_that("validator warns about columns that may identify participants", {
+  root <- file.path(tempdir(), paste0("psychdsish_privacy_", sample.int(1e6, 1)))
+  create_project_skeleton(root, quiet = TRUE)
+  on.exit(unlink(root, recursive = TRUE, force = TRUE), add = TRUE)
+  test <- "No columns that may identify participants"
+
+  write.csv(
+    data.frame(ResponseId = 1, IPAddress = "x", LocationLatitude = 1, Q1 = 2, PROLIFIC_PID = "a", file_name = "b"),
+    file.path(root, "data", "raw", "task-survey_stage-raw_data.csv"),
+    row.names = FALSE
+  )
+  res <- validator(project_root = root)
+  expect_true(test %in% warned_tests(res))
+  details <- res$`Details / Guidance`[res$Test == test]
+  expect_match(details, "task-survey_stage-raw_data.csv (IPAddress, LocationLatitude, PROLIFIC_PID)", fixed = TRUE)
+  expect_no_match(details, "file_name", fixed = TRUE)
+
+  write.csv(data.frame(id = 1, rt = 2), file.path(root, "data", "raw", "task-survey_stage-raw_data.csv"), row.names = FALSE)
+  expect_false(test %in% warned_tests(validator(project_root = root)))
+})
