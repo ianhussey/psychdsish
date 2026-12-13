@@ -20,6 +20,8 @@
 #'   Passed to [create_project_skeleton()].
 #' @param license Licence, `"CC-BY-4.0"`, `"CC0-1.0"`, or `"MIT"`. Passed to
 #'   [create_project_skeleton()].
+#' @param git Logical. Passed to [create_project_skeleton()]. Set by the
+#'   checkbox in the New Project wizard.
 #' @param ... Other inputs from the New Project wizard (ignored).
 #'
 #' @return (Invisibly) the `data.frame` returned by
@@ -47,6 +49,7 @@ create_psychdsish_project <- function(
   title = "",
   authors = "",
   license = "CC-BY-4.0",
+  git = FALSE,
   ...
 ) {
   studies_n <- suppressWarnings(as.integer(trimws(studies)))
@@ -67,6 +70,7 @@ create_psychdsish_project <- function(
     title = if (nzchar(title)) title,
     authors = if (length(authors)) authors else getOption("psychdsish.authors"),
     license = license,
+    git = isTRUE(git),
     quiet = TRUE
   )
 }

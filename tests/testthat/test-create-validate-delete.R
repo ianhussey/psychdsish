@@ -73,8 +73,9 @@ test_that("a fresh skeleton fails only the README placeholder check", {
     failed_tests(res),
     "README has been customised (no template placeholders)"
   )
-  # not a git repository, nothing rendered, and no data files yet
-  expect_equal(summary(res)$n_skip, 6L)
+  # not a git repository (nor raw data checksums), nothing rendered, and no
+  # data files yet
+  expect_equal(summary(res)$n_skip, 7L)
   expect_equal(summary(res)$n_warn, 0L)
 
   customise_readme(root)

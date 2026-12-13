@@ -12,6 +12,7 @@ create_psychdsish_project(
   title = "",
   authors = "",
   license = "CC-BY-4.0",
+  git = FALSE,
   ...
 )
 }
@@ -37,6 +38,9 @@ Passed to \code{\link[=create_project_skeleton]{create_project_skeleton()}}.}
 
 \item{license}{Licence, \code{"CC-BY-4.0"}, \code{"CC0-1.0"}, or \code{"MIT"}. Passed to
 \code{\link[=create_project_skeleton]{create_project_skeleton()}}.}
+
+\item{git}{Logical. Passed to \code{\link[=create_project_skeleton]{create_project_skeleton()}}. Set by the
+checkbox in the New Project wizard.}
 
 \item{...}{Other inputs from the New Project wizard (ignored).}
 }

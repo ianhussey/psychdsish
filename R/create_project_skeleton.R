@@ -61,6 +61,14 @@
 #'   identifier: `"CC-BY-4.0"` (default), `"CC0-1.0"` (common for data), or
 #'   `"MIT"` (common for code). Written to `LICENSE`, `CITATION.cff`, and the
 #'   README. Defaults to the `psychdsish.license` option if set.
+#' @param git Logical. If `TRUE`, the project is made a Git repository and
+#'   its files are committed, so that [validator()] can check from the start
+#'   that raw data are not changed after they are committed. Nothing is done
+#'   if the project is already inside a Git repository. Requires Git
+#'   (<https://git-scm.com>); if the commit fails, e.g., because Git does not
+#'   yet know your name and email, the repository is still created and the
+#'   message says how to commit. Defaults to `FALSE`. Without Git, use
+#'   [lock_raw_data()] to detect changes to the raw data.
 #' @param quiet Logical. If `FALSE` (default), a one-line summary of what was
 #'   created, overwritten, or skipped is printed as a message.
 #'
@@ -183,6 +191,7 @@ create_project_skeleton <- function(
   title = NULL,
   authors = getOption("psychdsish.authors"),
   license = getOption("psychdsish.license", "CC-BY-4.0"),
+  git = FALSE,
   quiet = FALSE
 ) {
   studies <- as.integer(studies)
@@ -946,6 +955,9 @@ create_project_skeleton <- function(
   # )
   # write_if_absent(tools_unused_objects_qmd_path, tools_unused_objects_qmd_text)
 
+  # --- Git repository ---
+  git_note <- if (isTRUE(git)) init_git_repo(project_root) else ""
+
   # return a summary
   created <- do.call(rbind, log)
 
@@ -961,8 +973,44 @@ create_project_skeleton <- function(
     if (n("skipped") > 0) {
       msg <- paste0(msg, " (use overwrite = TRUE to replace them)")
     }
-    message(msg, ".")
+    message(msg, ".", git_note)
   }
 
   invisible(created)
+}
+
+# make the project a Git repository with an initial commit; returns a note
+# for the summary message
+init_git_repo <- function(project_root) {
+  if (!nzchar(Sys.which("git"))) {
+    warning("`git = TRUE` but Git is not installed, so no repository was created. Install it from https://git-scm.com.", call. = FALSE)
+    return("")
+  }
+  git <- function(...) {
+    suppressWarnings(system2(
+      "git",
+      c("-C", shQuote(project_root), ...),
+      stdout = TRUE,
+      stderr = TRUE
+    ))
+  }
+  inside <- git("rev-parse", "--is-inside-work-tree")
+  if (is.null(attr(inside, "status")) && identical(inside, "true")) {
+    return(" The project is already in a Git repository, so none was created.")
+  }
+  init <- git("init", "-q")
+  if (!is.null(attr(init, "status"))) {
+    warning("Could not create a Git repository: ", paste(init, collapse = " "), call. = FALSE)
+    return("")
+  }
+  git("add", "-A")
+  commit <- git("commit", "-q", "-m", shQuote("Create project skeleton with psychdsish"))
+  if (!is.null(attr(commit, "status"))) {
+    return(paste0(
+      " Created a Git repository, but could not commit the files (",
+      "has Git been told your name and email? See https://happygitwithr.com/hello-git). ",
+      "Commit them yourself before adding raw data."
+    ))
+  }
+  " Created a Git repository and committed the files."
 }

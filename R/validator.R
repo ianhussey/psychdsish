@@ -607,7 +607,7 @@ validator <- function(
         paste0(
           "Not a git repository (or git is not installed), so the history of ",
           label("data/raw"),
-          "/ cannot be checked."
+          "/ cannot be checked. Use git, or psychdsish::lock_raw_data() to record checksums instead."
         )
       )
     )
@@ -646,6 +646,57 @@ validator <- function(
         } else {
           ""
         }
+      )
+    )
+  }
+
+  # Raw data match the checksums recorded by lock_raw_data()
+  checksum_test <- "Raw data match their recorded checksums"
+  if (fs::file_exists(fs::path(project_root, checksum_file))) {
+    recorded <- read_checksums(fs::path(project_root, checksum_file))
+    current <- raw_data_checksums(project_root)
+    changed <- recorded$path[
+      recorded$path %in% current$path &
+        recorded$md5 != current$md5[match(recorded$path, current$path)]
+    ]
+    missing <- setdiff(recorded$path, current$path)
+    unrecorded <- setdiff(current$path, recorded$path)
+    results <- dplyr::bind_rows(
+      results,
+      mk_test(
+        checksum_test,
+        length(changed) == 0 && length(missing) == 0,
+        if (length(changed) || length(missing)) {
+          paste0(
+            if (length(changed)) paste0("Modified: ", paste(changed, collapse = "; "), ". "),
+            if (length(missing)) paste0("Missing: ", paste(missing, collapse = "; "), ". "),
+            "Raw data should be read-only: restore the original files. If the change was intended ",
+            "(e.g., to remove private data), run psychdsish::lock_raw_data(update = TRUE)."
+          )
+        } else {
+          ""
+        }
+      ),
+      mk_warn(
+        "All raw data files have recorded checksums",
+        length(unrecorded) == 0,
+        if (length(unrecorded)) {
+          paste0(
+            "Not yet recorded: ",
+            paste(unrecorded, collapse = "; "),
+            ". Run psychdsish::lock_raw_data() to record them."
+          )
+        } else {
+          ""
+        }
+      )
+    )
+  } else if (!in_git && length(raw_dirs) > 0) {
+    results <- dplyr::bind_rows(
+      results,
+      mk_skip(
+        checksum_test,
+        "No raw_data_checksums.md5. Without git, run psychdsish::lock_raw_data() once the raw data are in place, so that later changes to them are detected."
       )
     )
   }

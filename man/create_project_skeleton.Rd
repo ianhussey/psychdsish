@@ -14,6 +14,7 @@ create_project_skeleton(
   title = NULL,
   authors = getOption("psychdsish.authors"),
   license = getOption("psychdsish.license", "CC-BY-4.0"),
+  git = FALSE,
   quiet = FALSE
 )
 }
@@ -76,6 +77,15 @@ written.}
 identifier: \code{"CC-BY-4.0"} (default), \code{"CC0-1.0"} (common for data), or
 \code{"MIT"} (common for code). Written to \code{LICENSE}, \code{CITATION.cff}, and the
 README. Defaults to the \code{psychdsish.license} option if set.}
+
+\item{git}{Logical. If \code{TRUE}, the project is made a Git repository and
+its files are committed, so that \code{\link[=validator]{validator()}} can check from the start
+that raw data are not changed after they are committed. Nothing is done
+if the project is already inside a Git repository. Requires Git
+(\url{https://git-scm.com}); if the commit fails, e.g., because Git does not
+yet know your name and email, the repository is still created and the
+message says how to commit. Defaults to \code{FALSE}. Without Git, use
+\code{\link[=lock_raw_data]{lock_raw_data()}} to detect changes to the raw data.}
 
 \item{quiet}{Logical. If \code{FALSE} (default), a one-line summary of what was
 created, overwritten, or skipped is printed as a message.}

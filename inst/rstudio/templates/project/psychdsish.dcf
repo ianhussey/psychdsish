@@ -42,3 +42,9 @@ Label: Licence
 Fields: CC-BY-4.0, CC0-1.0, MIT
 Default: CC-BY-4.0
 Position: right
+
+Parameter: git
+Widget: CheckboxInput
+Label: Create a Git repository and commit the files
+Default: Off
+Position: right
