@@ -45,7 +45,17 @@
 #'         a license file (e.g., `LICENSE`).
 #'   \item **Filetype-location constraints** — Ensures specific file types
 #'         (e.g., `.qmd`, `.csv`, `.rds`, `.png`) only appear in approved
-#'         subdirectories and not elsewhere in the project.
+#'         subdirectories and not elsewhere in the project. Further types
+#'         are checked in groups, only when the project has such files:
+#'         images (`.jpg`, `.svg`, `.tiff`, etc.) in `data/outputs/plots/`,
+#'         `data/raw/`, or `methods/` (e.g., stimuli), like `.png`; other
+#'         data formats (`.parquet`, `.xls`, `.RData`, etc.) in `data/`;
+#'         code in other languages (`.py`, `.ipynb`, `.sps`, `.do`, etc.) in
+#'         `code/` or `tools/`; presentations (`.pptx`, `.key`) in
+#'         `reports/` or `methods/`; and other documents (`.doc`, `.odt`,
+#'         `.rtf`) where `.docx` files may go. Files at the project root
+#'         other than the project's own (README, licence, `.md` files,
+#'         configuration files, etc.) are reported as a `"WARN"`.
 #'   \item **Special HTML rule** — All `.html` files must be under `code/`
 #'         or `methods/`.
 #'   \item **Hygiene checks** — Optional rules that discourage spaces in
@@ -377,7 +387,7 @@ validator <- function(
       forbidden_elsewhere = TRUE
     ),
     png = list(
-      must_be_in = c("data/outputs/plots", "data/raw"),
+      must_be_in = c("data/outputs/plots", "data/raw", "methods"),
       must_exist_in_each = FALSE,
       forbidden_elsewhere = TRUE
     ),
@@ -501,6 +511,94 @@ validator <- function(
 
   purrr::iwalk(constraints, check_constraint)
 
+  # further file types, checked in groups; a row is only added when the
+  # project has files of that type
+  group_constraints <- list(
+    list(
+      what = "image",
+      exts = c("jpg", "jpeg", "svg", "tif", "tiff", "gif", "bmp", "webp"),
+      must_be_in = c("data/outputs/plots", "data/raw", "methods")
+    ),
+    list(
+      what = "data",
+      exts = c("parquet", "xls", "ods", "sas7bdat", "por", "rdata", "rda"),
+      must_be_in = c("data")
+    ),
+    list(
+      what = "code",
+      exts = c("py", "ipynb", "sps", "do", "m", "jl", "sql"),
+      must_be_in = c("code", "tools")
+    ),
+    list(
+      what = "presentation",
+      exts = c("pptx", "ppt", "key", "odp"),
+      must_be_in = c("reports", "methods")
+    ),
+    list(
+      what = "document",
+      exts = c("doc", "odt", "rtf"),
+      must_be_in = c("reports", "methods", "preregistration", "data/outputs/results", "data/raw")
+    )
+  )
+  for (g in group_constraints) {
+    files <- all_paths[
+      tolower(fs::path_ext(all_paths)) %in% g$exts & fs::is_file(all_paths)
+    ]
+    if (length(files) == 0) {
+      next
+    }
+    ok <- starts_with_any(files, expand(g$must_be_in))
+    results <- dplyr::bind_rows(
+      results,
+      mk_test(
+        paste0(
+          "All ", g$what, " files (",
+          paste0(".", g$exts, collapse = ", "),
+          ") reside in ",
+          paste(label(g$must_be_in), collapse = ", ")
+        ),
+        all(ok),
+        if (!all(ok)) {
+          paste0(
+            "Move/remove: ",
+            paste(fs::path_rel(files[!ok], start = project_root), collapse = "; ")
+          )
+        } else {
+          ""
+        }
+      )
+    )
+  }
+
+  # files at the project root: only the project's own files belong there
+  root_files <- all_paths[
+    fs::is_file(all_paths) & fs::path_dir(all_paths) == fs::path(project_root)
+  ]
+  root_names <- fs::path_file(root_files)
+  known_root <- startsWith(root_names, ".") |
+    tolower(fs::path_ext(root_names)) %in% c("md", "rproj", "cff", "lock") |
+    tolower(root_names) %in% c(
+      "license", "licence", "license.txt", "licence.txt", "_quarto.yml",
+      "dataset_description.json", "raw_data_checksums.md5", ".zenodo.json",
+      "codemeta.json", "description"
+    )
+  unknown_root <- root_names[!known_root]
+  results <- dplyr::bind_rows(
+    results,
+    mk_warn(
+      "No unrecognised files at the project root",
+      length(unknown_root) == 0,
+      if (length(unknown_root)) {
+        paste0(
+          "Move these into the folder they belong in (e.g., data/, code/, reports/), or delete them: ",
+          paste(unknown_root, collapse = "; ")
+        )
+      } else {
+        ""
+      }
+    )
+  )
+
   # --- 4) Optional hygiene checks ---
   enable_hygiene <- TRUE
 
@@ -514,7 +612,13 @@ validator <- function(
       "dta",
       "parquet",
       "feather",
-      "rds"
+      "rds",
+      "xls",
+      "ods",
+      "sas7bdat",
+      "por",
+      "rdata",
+      "rda"
     )
     under_code <- all_paths[
       starts_with_any(all_paths, expand("code")) & fs::is_file(all_paths)
@@ -1012,7 +1116,13 @@ validator <- function(
     "dta",
     "parquet",
     "feather",
-    "rds"
+    "rds",
+    "xls",
+    "ods",
+    "sas7bdat",
+    "por",
+    "rdata",
+    "rda"
   )
   # psych-DS: "[key-value]_[key-value]_data.csv"; keys are lowercase letters,
   # values alphanumeric, and the name ends in "_data"

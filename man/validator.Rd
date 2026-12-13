@@ -78,7 +78,17 @@ nested folders exist (e.g., \verb{code/}, \verb{data/raw/}, \verb{methods/}).
 a license file (e.g., \code{LICENSE}).
 \item \strong{Filetype-location constraints} — Ensures specific file types
 (e.g., \code{.qmd}, \code{.csv}, \code{.rds}, \code{.png}) only appear in approved
-subdirectories and not elsewhere in the project.
+subdirectories and not elsewhere in the project. Further types
+are checked in groups, only when the project has such files:
+images (\code{.jpg}, \code{.svg}, \code{.tiff}, etc.) in \verb{data/outputs/plots/},
+\verb{data/raw/}, or \verb{methods/} (e.g., stimuli), like \code{.png}; other
+data formats (\code{.parquet}, \code{.xls}, \code{.RData}, etc.) in \verb{data/};
+code in other languages (\code{.py}, \code{.ipynb}, \code{.sps}, \code{.do}, etc.) in
+\verb{code/} or \verb{tools/}; presentations (\code{.pptx}, \code{.key}) in
+\verb{reports/} or \verb{methods/}; and other documents (\code{.doc}, \code{.odt},
+\code{.rtf}) where \code{.docx} files may go. Files at the project root
+other than the project's own (README, licence, \code{.md} files,
+configuration files, etc.) are reported as a \code{"WARN"}.
 \item \strong{Special HTML rule} — All \code{.html} files must be under \verb{code/}
 or \verb{methods/}.
 \item \strong{Hygiene checks} — Optional rules that discourage spaces in

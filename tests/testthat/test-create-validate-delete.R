@@ -737,3 +737,46 @@ test_that("the _quarto.yml check follows multi-study layouts", {
     unlink(root, recursive = TRUE, force = TRUE)
   }
 })
+
+test_that("validator checks further file types and files at the project root", {
+  root <- make_skeleton()
+  on.exit(unlink(root, recursive = TRUE, force = TRUE), add = TRUE)
+  customise_readme(root)
+  touch <- function(...) writeLines("x", file.path(root, ...))
+
+  # nothing to report when there are no such files
+  res <- validator(project_root = root)
+  expect_false(any(grepl("^All image files", res$Test)))
+  expect_equal(as.character(res$Status[res$Test == "No unrecognised files at the project root"]), "PASS")
+
+  # allowed places
+  touch("methods", "stimulus_1.jpg")
+  touch("data", "outputs", "plots", "figure_1.svg")
+  touch("code", "simulation.py")
+  touch("reports", "talk.pptx")
+  touch("data", "raw", "old_format.sav")
+  touch("methods", "stimulus_2.png")
+  touch("CHANGES.md")
+  touch(".Rprofile")
+  res <- validator(project_root = root)
+  expect_length(failed_tests(res), 0)
+  expect_true("All image files (.jpg, .jpeg, .svg, .tif, .tiff, .gif, .bmp, .webp) reside in data/outputs/plots, data/raw, methods" %in% res$Test)
+
+  # misplaced
+  touch("reports", "figure_2.jpg")
+  touch("tools", "analysis.ipynb")
+  touch("data", "raw", "slides.key")
+  touch("notes.txt")
+  touch("results.xls")
+  res <- validator(project_root = root)
+  failed <- failed_tests(res)
+  expect_true(any(grepl("^All image files", failed)))
+  expect_false(any(grepl("^All code files", failed)))
+  expect_true(any(grepl("^All presentation files", failed)))
+  expect_true(any(grepl("^All data files", failed)))
+  expect_match(
+    res$`Details / Guidance`[res$Test == "No unrecognised files at the project root"],
+    "notes.txt; results.xls",
+    fixed = TRUE
+  )
+})
