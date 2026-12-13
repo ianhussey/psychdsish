@@ -477,6 +477,11 @@ test_that("multi-study by_study skeleton is created and validated", {
   customise_readme(root)
   dir.create(file.path(root, "code"))
   writeLines("x <- 1", file.path(root, "code", "combined.qmd"))
+  # ... once it is added to the render list
+  expect_true("Every .qmd in code/ is listed in _quarto.yml" %in% failed_tests(validator(project_root = root)))
+  yml <- readLines(file.path(root, "_quarto.yml"))
+  last <- max(grep("^    - ", yml))
+  writeLines(append(yml, "    - code/combined.qmd", after = last), file.path(root, "_quarto.yml"))
   expect_true(summary(validator(project_root = root))$passed)
   writeLines("a", file.path(root, "study_1", "code", "oops.csv"))
   expect_true("No data files stored under study_*/code or code" %in% failed_tests(validator(project_root = root)))
@@ -671,4 +676,64 @@ test_that("the New Project wizard passes title, authors, and licence on", {
   expect_equal(cff$title, "My study")
   expect_length(cff$authors, 2)
   expect_equal(cff$license, "CC0-1.0")
+})
+
+test_that("validator checks that _quarto.yml renders every .qmd in code/, in order", {
+  root <- make_skeleton()
+  on.exit(unlink(root, recursive = TRUE, force = TRUE), add = TRUE)
+  test <- "Every .qmd in code/ is listed in _quarto.yml"
+  order_test <- "_quarto.yml renders processing before analysis"
+  status <- function(res, t) as.character(res$Status[res$Test == t])
+
+  res <- validator(project_root = root)
+  expect_equal(status(res, test), "PASS")
+  expect_equal(status(res, order_test), "PASS")
+
+  # a new file that was not added to the render list
+  writeLines("# extra", file.path(root, "code", "processing_part_2.qmd"))
+  # files starting with "_" are never rendered by Quarto
+  writeLines("# helper", file.path(root, "code", "_helpers.qmd"))
+  res <- validator(project_root = root)
+  expect_equal(status(res, test), "FAIL")
+  expect_match(res$`Details / Guidance`[res$Test == test], "code/processing_part_2.qmd", fixed = TRUE)
+  expect_no_match(res$`Details / Guidance`[res$Test == test], "_helpers", fixed = TRUE)
+
+  # globs count, and a listed file that does not exist fails
+  yml <- file.path(root, "_quarto.yml")
+  writeLines(
+    c("project:", "  render:", "    - code/analysis.qmd", "    - code/processing*.qmd", "    - code/missing.qmd"),
+    yml
+  )
+  res <- validator(project_root = root)
+  expect_equal(status(res, test), "FAIL")
+  expect_match(res$`Details / Guidance`[res$Test == test], "code/missing.qmd", fixed = TRUE)
+  expect_no_match(res$`Details / Guidance`[res$Test == test], "Not rendered", fixed = TRUE)
+
+  # analysis listed before processing
+  writeLines(
+    c("project:", "  render:", "    - code/analysis.qmd", "    - code/processing.qmd", "    - code/processing_part_2.qmd"),
+    yml
+  )
+  res <- validator(project_root = root)
+  expect_equal(status(res, test), "PASS")
+  expect_equal(status(res, order_test), "WARN")
+
+  # no render list: everything renders, alphabetically
+  writeLines(c("project:", "  type: default"), yml)
+  expect_equal(status(validator(project_root = root), test), "WARN")
+
+  # no _quarto.yml
+  file.remove(yml)
+  expect_equal(status(validator(project_root = root), test), "SKIP")
+})
+
+test_that("the _quarto.yml check follows multi-study layouts", {
+  for (layout in c("by_study", "by_type")) {
+    root <- file.path(tempdir(), paste0("psychdsish_qyml_", layout, sample.int(1e6, 1)))
+    create_project_skeleton(root, studies = 2, layout = layout, quiet = TRUE)
+    res <- validator(project_root = root)
+    expect_equal(as.character(res$Status[res$Test == "Every .qmd in code/ is listed in _quarto.yml"]), "PASS")
+    expect_equal(as.character(res$Status[res$Test == "_quarto.yml renders processing before analysis"]), "PASS")
+    unlink(root, recursive = TRUE, force = TRUE)
+  }
 })

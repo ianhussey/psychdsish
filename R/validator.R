@@ -59,7 +59,11 @@
 #'         the template placeholders written by [create_project_skeleton()];
 #'         and R code in `.R` files and in `.qmd`/`.Rmd` code chunks contains
 #'         no `setwd()` calls or absolute file paths (e.g., `"~/"`,
-#'         `"/Users/"`, `"C:/"`). Comment lines are ignored.
+#'         `"/Users/"`, `"C:/"`). Comment lines are ignored. If there is a
+#'         `_quarto.yml`, every `.qmd` in `code/` is in its `render:` list
+#'         (otherwise rendering the project silently skips it), every file
+#'         listed exists, and processing files are listed before analysis
+#'         files.
 #'   \item **Codebook checks** — Every data file under `data/` is documented,
 #'         by a codebook named after it (e.g.,
 #'         `study-1_stage-processed_data.csv` ->
@@ -699,6 +703,112 @@ validator <- function(
         "No raw_data_checksums.md5. Without git, run psychdsish::lock_raw_data() once the raw data are in place, so that later changes to them are detected."
       )
     )
+  }
+
+  # Every .qmd in code/ is rendered, in order, by `quarto render`
+  quarto_test <- "Every .qmd in code/ is listed in _quarto.yml"
+  quarto_order_test <- "_quarto.yml renders processing before analysis"
+  quarto_yml_path <- fs::path(project_root, "_quarto.yml")
+  code_qmds <- list_ext("qmd")
+  code_qmds <- code_qmds[starts_with_any(code_qmds, expand("code"))]
+  # Quarto does not render files whose name starts with "_"
+  code_qmds <- rel(code_qmds[!startsWith(fs::path_file(code_qmds), "_")])
+  if (!fs::file_exists(quarto_yml_path)) {
+    results <- dplyr::bind_rows(
+      results,
+      mk_skip(quarto_test, "No _quarto.yml, so the project is rendered file by file (see the README).")
+    )
+  } else {
+    quarto_cfg <- tryCatch(yaml::read_yaml(quarto_yml_path), error = function(e) e)
+    render <- if (inherits(quarto_cfg, "error")) NULL else unlist(quarto_cfg$project$render)
+    if (inherits(quarto_cfg, "error")) {
+      results <- dplyr::bind_rows(
+        results,
+        mk_test(quarto_test, FALSE, paste0("_quarto.yml could not be read: ", conditionMessage(quarto_cfg)))
+      )
+    } else if (is.null(render)) {
+      results <- dplyr::bind_rows(
+        results,
+        mk_warn(
+          quarto_test,
+          FALSE,
+          paste0(
+            "_quarto.yml has no 'render:' list, so Quarto renders every file in alphabetical order, ",
+            "which runs analysis.qmd before processing.qmd. List the files to render, in order, under 'project: render:'."
+          )
+        )
+      )
+    } else {
+      render <- sub("^\\./", "", as.character(render))
+      excluded <- sub("^!", "", render[startsWith(render, "!")])
+      included <- render[!startsWith(render, "!")]
+      matches <- function(paths, patterns) {
+        if (length(patterns) == 0) {
+          return(rep(FALSE, length(paths)))
+        }
+        rx <- utils::glob2rx(patterns)
+        vapply(paths, function(p) any(vapply(rx, function(r) grepl(r, p), logical(1))), logical(1))
+      }
+      unlisted <- code_qmds[!matches(code_qmds, included) | matches(code_qmds, excluded)]
+      literal <- included[!grepl("[*?\\[]", included)]
+      missing_files <- literal[!fs::file_exists(fs::path(project_root, literal))]
+      results <- dplyr::bind_rows(
+        results,
+        mk_test(
+          quarto_test,
+          length(unlisted) == 0 && length(missing_files) == 0,
+          paste0(
+            if (length(unlisted)) {
+              paste0(
+                "Not rendered with the project: ",
+                paste(unlisted, collapse = "; "),
+                ". Add them to the 'render:' list in _quarto.yml, in the position they should run. "
+              )
+            } else {
+              ""
+            },
+            if (length(missing_files)) {
+              paste0(
+                "Listed in _quarto.yml but not found, which stops rendering: ",
+                paste(missing_files, collapse = "; "),
+                ". Fix the path or remove the entry."
+              )
+            } else {
+              ""
+            }
+          )
+        )
+      )
+      # within each folder, processing files should run before analysis files
+      position <- function(pattern) {
+        hits <- which(grepl(pattern, basename(literal)))
+        stats::setNames(hits, dirname(literal[hits]))
+      }
+      processing_at <- position("^processing")
+      analysis_at <- position("^analysis")
+      out_of_order <- unique(names(analysis_at)[vapply(seq_along(analysis_at), function(i) {
+        p <- processing_at[names(processing_at) == names(analysis_at)[i]]
+        length(p) > 0 && any(p > analysis_at[i])
+      }, logical(1))])
+      if (length(processing_at) && length(analysis_at)) {
+        results <- dplyr::bind_rows(
+          results,
+          mk_warn(
+            quarto_order_test,
+            length(out_of_order) == 0,
+            if (length(out_of_order)) {
+              paste0(
+                "In _quarto.yml, an analysis file is listed before a processing file in: ",
+                paste(out_of_order, collapse = "; "),
+                ". Files render in the order listed, so the analysis would run on old processed data."
+              )
+            } else {
+              ""
+            }
+          )
+        )
+      }
+    }
   }
 
   # Rendered .html files are newer than their .qmd
