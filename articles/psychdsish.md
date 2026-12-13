@@ -49,6 +49,22 @@ say. From the `tools/project_creator.qmd` file that the skeleton
 creates, use `project_root = "../"` to write to the project root one
 level up.
 
+The title, authors, and licence can be filled in from the start, instead
+of leaving placeholders in the README, `CITATION.cff`, and the `.qmd`
+files, and `git = TRUE` makes the project a Git repository with its
+files committed:
+
+``` r
+
+create_project_skeleton(
+  project_root = "~/git/my_project",
+  title = "Stroop replication",
+  authors = c("Ian Hussey", "Jane Doe"),
+  license = "CC0-1.0",
+  git = TRUE
+)
+```
+
 Here is a complete, self-contained round-trip inside a temporary
 directory:
 
@@ -57,15 +73,15 @@ directory:
 project <- file.path(tempdir(), "demo_project")
 
 create_project_skeleton(project_root = project, overwrite = TRUE)
-#> Created 20, overwrote 0, and skipped 0 existing files in /tmp/Rtmp5QQD6Q/demo_project.
+#> Created 21, overwrote 0, and skipped 0 existing files in /tmp/Rtmp7m3eM6/demo_project.
 
 # the top-level files and folders that were created
 list.files(project, all.files = TRUE, no.. = TRUE)
 #>  [1] "_quarto.yml"        ".gitattributes"     ".gitignore"        
-#>  [4] "CITATION.cff"       "code"               "data"              
-#>  [7] "demo_project.Rproj" "LICENSE"            "methods"           
-#> [10] "preregistration"    "README.md"          "reports"           
-#> [13] "tools"
+#>  [4] ".psychdsignore"     "CITATION.cff"       "code"              
+#>  [7] "data"               "demo_project.Rproj" "LICENSE"           
+#> [10] "methods"            "preregistration"    "README.md"         
+#> [13] "reports"            "tools"
 ```
 
 The skeleton separates raw data, processed data, analysis code, outputs,
@@ -130,16 +146,17 @@ being broken, such as data file names that do not follow the psych-DS
 
 A freshly created skeleton fails only one test, as a reminder to replace
 the template text in its `README.md`. Several are skipped: the raw data
-check, because the project is not yet a git repository; the rendered
-`.html` check, because nothing has been rendered; and the codebook and
-data file name checks, because there are no data yet:
+checks, because the project is not yet a git repository and has no
+recorded raw data checksums; the rendered `.html` check, because nothing
+has been rendered; and the codebook and data file name checks, because
+there are no data yet:
 
 ``` r
 
 res <- validator(project_root = project)
 res
 #> ── psych-DS-ish validation ─────────────────────────────────────────────────────
-#> /tmp/Rtmp5QQD6Q/demo_project
+#> /tmp/Rtmp7m3eM6/demo_project
 #> Layout: single study
 #> ✖ FAIL README has been customised (no template placeholders)
 #>        Replace the template text in README.md: '# Project Title'; 'Add aims, data sources, and reproduction steps.'; 'Authors (Year). Title. URL.'
@@ -151,8 +168,10 @@ res
 #>        No data files under data/.
 #> ◯ SKIP Processed data file names follow the psych-DS convention
 #>        No data files under data/.
+#> ◯ SKIP Raw data match their recorded checksums
+#>        No raw_data_checksums.md5. Without git, run psychdsish::lock_raw_data() once the raw data are in place, so that later changes to them are detected.
 #> ◯ SKIP Raw data unchanged since first committed (git)
-#>        Not a git repository (or git is not installed), so the history of data/raw/ cannot be checked.
+#>        Not a git repository (or git is not installed), so the history of data/raw/ cannot be checked. Use git, or psychdsish::lock_raw_data() to record checksums instead.
 #> ◯ SKIP Rendered .html files are up to date with their .qmd
 #>        No rendered .html files found next to .qmd files.
 #> ✔ PASS All .qmd files reside in code, tools
@@ -167,6 +186,7 @@ res
 #> ✔ PASS Directory exists: methods
 #> ✔ PASS Directory exists: preregistration
 #> ✔ PASS Directory exists: reports
+#> ✔ PASS Every .qmd in code/ is listed in _quarto.yml
 #> ✔ PASS File exists: licence/license
 #> ✔ PASS File exists: readme.md
 #> ✔ PASS Has .gitignore
@@ -185,10 +205,13 @@ res
 #> ✔ PASS No .xlsx files present (as expected)
 #> ✔ PASS No absolute file paths in code
 #> ✔ PASS No data files stored under code
+#> ✔ PASS No files too large for GitHub (50 MB)
 #> ✔ PASS No setwd() calls in code
 #> ✔ PASS No spaces in filenames
+#> ✔ PASS No unrecognised files at the project root
+#> ✔ PASS _quarto.yml renders processing before analysis
 #> ────────────────────────────────────────────────────────────────────────────────
-#> 1 of 33 checks failed. (6 skipped)
+#> 1 of 37 checks failed. (7 skipped)
 ```
 
 The rules cover, among other things, which directories must exist, where
@@ -197,9 +220,23 @@ each file type is allowed to live (for example, data files under
 spaces, that raw data have not changed since they were first committed
 to git, that rendered `.html` files are up to date, that code contains
 no [`setwd()`](https://rdrr.io/r/base/getwd.html) calls or absolute
-paths, and that every data file has a completed codebook. See
+paths, that `_quarto.yml` renders every `.qmd` in `code/`, and that
+every data file has a completed codebook. Warnings flag data columns
+that may identify participants (e.g., the IP addresses that Qualtrics
+exports by default) and files too large for GitHub. See
 [`?validator`](https://ianhussey.github.io/psychdsish/reference/validator.md)
 for the full set of rules.
+
+Without git,
+[`lock_raw_data()`](https://ianhussey.github.io/psychdsish/reference/lock_raw_data.md)
+records checksums of the raw data, and
+[`validator()`](https://ianhussey.github.io/psychdsish/reference/validator.md)
+then reports any raw data file that has changed:
+
+``` r
+
+lock_raw_data(project_root = ".")
+```
 
 To fail a continuous integration job (e.g., GitHub Actions) when any
 check fails, use `validator(strict = TRUE)`.
@@ -223,8 +260,13 @@ write_dataset_description(
 )
 ```
 
-psychdsish does not check full psych-DS compliance itself: use the
-[psych-DS validator](https://psych-ds.github.io/validator/) for that.
+`variableMeasured` lists exactly the columns of the `*_data.csv` files,
+as psych-DS requires, and the author, licence, and other recommended
+fields are taken from `CITATION.cff` and `LICENSE`. To check the project
+against the full psych-DS standard, use `validator(psychds = TRUE)`,
+which runs the official psych-DS validator from the ‘psychds’ package
+(it needs Node.js), or the [psych-DS
+validator](https://psych-ds.github.io/validator/) website.
 
 ## Deleting a skeleton
 
@@ -238,12 +280,12 @@ directory by accident. Always preview with `dry_run = TRUE` first.
 
 # preview only -- nothing is removed
 invisible(delete_project_skeleton(project_root = project, confirm = FALSE, dry_run = TRUE))
-#> Dry run: would delete 32 items: _quarto.yml, .gitattributes, .gitignore, CITATION.cff, code, data, demo_project.Rproj, LICENSE, methods, preregistration, README.md, reports, tools
+#> Dry run: would delete 33 items: _quarto.yml, .gitattributes, .gitignore, .psychdsignore, CITATION.cff, code, data, demo_project.Rproj, LICENSE, methods, preregistration, README.md, reports, tools
 #> No files deleted. Set `dry_run = FALSE` to execute.
 
 # actually remove the demo project (non-interactive)
 delete_project_skeleton(project_root = project, confirm = FALSE)
-#> Deleted: _quarto.yml, .gitattributes, .gitignore, CITATION.cff, code, data, demo_project.Rproj, LICENSE, methods, preregistration, README.md, reports, tools
+#> Deleted: _quarto.yml, .gitattributes, .gitignore, .psychdsignore, CITATION.cff, code, data, demo_project.Rproj, LICENSE, methods, preregistration, README.md, reports, tools
 #> Protected file: /home/runner/work/psychdsish/psychdsish/vignettes/psychdsish.Rmd
 
 dir.exists(project)

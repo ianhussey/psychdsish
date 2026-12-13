@@ -15,7 +15,7 @@ the codebook, rather than twice."><meta property="og:image" content="https://ian
 
     <a class="navbar-brand me-2" href="../index.html">psychdsish</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.3.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -55,6 +55,7 @@ the codebook, rather than twice.</p>
 <span>  <span class="va">project_root</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  description <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  use_citation <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  quiet <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -79,6 +80,16 @@ Defaults to the description in an existing file, or a placeholder to
 complete by hand.</p></dd>
 
 
+<dt id="arg-use-citation">use_citation<a class="anchor" aria-label="anchor" href="#arg-use-citation"></a></dt>
+<dd><p>Logical. If <code>TRUE</code> (default), the psych-DS
+recommended fields <code>author</code>, <code>license</code>, <code>url</code>, <code>identifier</code> (the DOI),
+and <code>keywords</code> are filled in from the project's <code>CITATION.cff</code> and
+<code>LICENSE</code> files, skipping values that are still template placeholders.
+They are refreshed on every run, so <code>CITATION.cff</code> stays the one place to
+edit them. The title and abstract in <code>CITATION.cff</code> are also used as
+defaults for <code>name</code> and <code>description</code>.</p></dd>
+
+
 <dt id="arg-quiet">quiet<a class="anchor" aria-label="anchor" href="#arg-quiet"></a></dt>
 <dd><p>Logical. If <code>FALSE</code> (default), a one-line summary is printed
 as a message.</p></dd>
@@ -86,8 +97,9 @@ as a message.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>(Invisibly) a list with <code>path</code>, <code>name</code>, <code>description</code>, and <code>variables</code>
-(the variable names written).</p>
+    <p>(Invisibly) a list with <code>path</code>, <code>name</code>, <code>description</code>, <code>variables</code>
+(the variable names written), <code>undocumented</code> (columns added without a
+codebook entry), and <code>dropped</code> (codebook variables left out).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -102,8 +114,18 @@ mapping the codebook's <code>variable</code>, <code>description</code>, and <cod
 "none" is appended to the description, because psych-DS has no separate
 field for it. Where the same variable appears in more than one codebook,
 the first description is used.</p>
+<p>psych-DS requires <code>variableMeasured</code> to list every column of every
+<code>*_data.csv</code> file under <code>data/</code>, and no other variables. Columns that no
+codebook describes are therefore added with a "TO BE COMPLETED MANUALLY"
+description, and codebook variables that are not a column of any
+<code>*_data.csv</code> file (e.g., because the data are stored as <code>.xlsx</code>) are left
+out; both are reported in a message. Numeric ranges in the codebook's
+<code>values</code> column, e.g., "1 to 7", are written as <code>minValue</code> and <code>maxValue</code>.</p>
+<p>psych-DS expects a single <code>data/</code> folder at the project root, so projects
+created with <code>layout = "by_study"</code> cannot be fully psych-DS compliant; a
+warning says so. Use <code>layout = "by_type"</code> instead.</p>
 <p>Fields that the file already contains and that this function does not
-write (e.g., <code>author</code> or <code>license</code>) are kept.</p>
+write (e.g., <code>funder</code>) are kept.</p>
 <p>Data file names in the templates follow the psych-DS convention of
 <code>key-value</code> pairs ending in <code>_data</code>, e.g.,
 <code>study-1_stage-processed_data.csv</code>. To check a project against the
@@ -133,13 +155,14 @@ standard itself, use the psych-DS validator
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="fu">write_dataset_description</span><span class="op">(</span><span class="va">project</span>, name <span class="op">=</span> <span class="st">"My study"</span>, description <span class="op">=</span> <span class="st">"A demo"</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Wrote /tmp/Rtmps5QLqT/psychds_project/dataset_description.json with 2 variable(s).</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Wrote /tmp/Rtmp3gubsi/psychds_project/dataset_description.json with 2 variable(s).</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/readLines.html" class="external-link">readLines</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">project</span>, <span class="st">"dataset_description.json"</span><span class="op">)</span><span class="op">)</span>, sep <span class="op">=</span> <span class="st">"\n"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> {</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   "@context": "https://schema.org/",</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   "@type": "Dataset",</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   "name": "My study",</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   "description": "A demo",</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   "license": "https://creativecommons.org/licenses/by/4.0/",</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   "variableMeasured": [</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     {</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       "@type": "PropertyValue",</span>

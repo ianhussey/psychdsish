@@ -1,20 +1,21 @@
-# Validate a project directory structure against psych-ds-ish requirements
+# Check that a project follows the psych-DS-ish conventions
 
 This function checks whether a project directory follows a defined set
 of structural and file-placement rules. The layout is loosely inspired
 by the [psych-DS](https://psych-ds.github.io/) specification, but is
 **not** fully psych-DS compliant. It adds extra conventions for
 reproducibility and common analysis workflows, including Quarto file
-templates and a `.gitignore` file. It does not comply with psych-ds's
-.json requirement.
+templates and a `.gitignore` file. psych-DS's `dataset_description.json`
+is optional: its absence is a warning rather than a failure.
 
 ## Usage
 
 ``` r
 validator(
-  project_root = "../",
-  exclude_dirs = c("renv", "packrat", "_site", "_book", "_freeze", "node_modules"),
-  strict = FALSE
+  project_root = ".",
+  exclude_dirs = default_exclude_dirs,
+  strict = FALSE,
+  psychds = FALSE
 )
 ```
 
@@ -23,7 +24,9 @@ validator(
 - project_root:
 
   Character scalar. Path to the project root directory. Defaults to
-  `"../"`. The path is normalized internally.
+  `"."`, the working directory, which is the project root when the
+  project is open in RStudio; from `tools/project_validator.qmd`, use
+  `"../"`.
 
 - exclude_dirs:
 
@@ -39,6 +42,15 @@ validator(
   failed checks and how to fix them. Useful in continuous integration
   (e.g., GitHub Actions), where the error makes the job fail. Defaults
   to `FALSE`.
+
+- psychds:
+
+  Logical. If `TRUE`, also run the official psych-DS validator, which
+  the 'psychds' package bundles, and report whether the project is a
+  valid psych-DS dataset. Its errors are listed as a `"WARN"`, like the
+  other psych-DS checks, so they do not affect `strict`. Requires the
+  'psychds' package and Node.js (<https://nodejs.org>); the check is
+  reported as `"SKIP"` if either is missing. Defaults to `FALSE`.
 
 ## Value
 
@@ -88,7 +100,16 @@ The validator performs several categories of checks:
 
 - **Filetype-location constraints** — Ensures specific file types (e.g.,
   `.qmd`, `.csv`, `.rds`, `.png`) only appear in approved subdirectories
-  and not elsewhere in the project.
+  and not elsewhere in the project. Further types are checked in groups,
+  only when the project has such files: images (`.jpg`, `.svg`, `.tiff`,
+  etc.) in `data/outputs/plots/`, `data/raw/`, or `methods/` (e.g.,
+  stimuli), like `.png`; other data formats (`.parquet`, `.xls`,
+  `.RData`, etc.) in `data/`; code in other languages (`.py`, `.ipynb`,
+  `.sps`, `.do`, etc.) in `code/` or `tools/`; presentations (`.pptx`,
+  `.key`) in `reports/` or `methods/`; and other documents (`.doc`,
+  `.odt`, `.rtf`) where `.docx` files may go. Files at the project root
+  other than the project's own (README, licence, `.md` files,
+  configuration files, etc.) are reported as a `"WARN"`.
 
 - **Special HTML rule** — All `.html` files must be under `code/` or
   `methods/`.
@@ -107,6 +128,10 @@ The validator performs several categories of checks:
   and R code in `.R` files and in `.qmd`/`.Rmd` code chunks contains no
   [`setwd()`](https://rdrr.io/r/base/getwd.html) calls or absolute file
   paths (e.g., `"~/"`, `"/Users/"`, `"C:/"`). Comment lines are ignored.
+  If there is a `_quarto.yml`, every `.qmd` in `code/` is in its
+  `render:` list (otherwise rendering the project silently skips it),
+  every file listed exists, and processing files are listed before
+  analysis files.
 
 - **Codebook checks** — Every data file under `data/` is documented, by
   a codebook named after it (e.g., `study-1_stage-processed_data.csv`
@@ -117,6 +142,16 @@ The validator performs several categories of checks:
   placeholders written by the codebook chunk in `code/processing.qmd`.
   Undocumented raw data is a warning rather than a failure.
 
+- **Large files** (reported as `"WARN"`) — No file is over 50 MB, the
+  size at which GitHub starts warning (it rejects files over 100 MB),
+  unless git ignores it.
+
+- **Privacy check** (reported as `"WARN"`) — No `.csv` or `.tsv` data
+  file has a column whose name suggests personal data, e.g., the
+  `IPAddress`, `LocationLatitude`, and `RecipientEmail` columns that
+  'Qualtrics' exports by default, names, email addresses, dates of
+  birth, or 'Prolific' and 'MTurk' worker IDs.
+
 - **psych-DS checks** (reported as `"WARN"`) — Data file names follow
   the psych-DS convention of `key-value` pairs ending in `_data`
   (leniently for raw data, which often cannot be renamed); data files
@@ -124,7 +159,9 @@ The validator performs several categories of checks:
   `.csv`/`.xlsx` codebook (see
   [`write_dataset_description()`](https://ianhussey.github.io/psychdsish/reference/write_dataset_description.md));
   and every codebook or `.json` under `data/` can be matched to the data
-  file it describes.
+  file it describes; and, if there is a `dataset_description.json`, it
+  has the fields psych-DS requires and its `variableMeasured` lists
+  exactly the columns of the `*_data.csv` files.
 
 Checks that cannot be run are reported as `"SKIP"` rather than `"PASS"`,
 e.g., the raw data check when the project is not a git repository, or
@@ -143,7 +180,7 @@ create_project_skeleton(project, quiet = TRUE)
 results <- validator(project)
 results
 #> ── psych-DS-ish validation ─────────────────────────────────────────────────────
-#> /tmp/Rtmps5QLqT/my_project
+#> /tmp/Rtmp3gubsi/my_project
 #> Layout: single study
 #> ✖ FAIL README has been customised (no template placeholders)
 #>        Replace the template text in README.md: '# Project Title'; 'Add aims, data sources, and reproduction steps.'; 'Authors (Year). Title. URL.'
@@ -155,8 +192,10 @@ results
 #>        No data files under data/.
 #> ◯ SKIP Processed data file names follow the psych-DS convention
 #>        No data files under data/.
+#> ◯ SKIP Raw data match their recorded checksums
+#>        No raw_data_checksums.md5. Without git, run psychdsish::lock_raw_data() once the raw data are in place, so that later changes to them are detected.
 #> ◯ SKIP Raw data unchanged since first committed (git)
-#>        Not a git repository (or git is not installed), so the history of data/raw/ cannot be checked.
+#>        Not a git repository (or git is not installed), so the history of data/raw/ cannot be checked. Use git, or psychdsish::lock_raw_data() to record checksums instead.
 #> ◯ SKIP Rendered .html files are up to date with their .qmd
 #>        No rendered .html files found next to .qmd files.
 #> ✔ PASS All .qmd files reside in code, tools
@@ -171,6 +210,7 @@ results
 #> ✔ PASS Directory exists: methods
 #> ✔ PASS Directory exists: preregistration
 #> ✔ PASS Directory exists: reports
+#> ✔ PASS Every .qmd in code/ is listed in _quarto.yml
 #> ✔ PASS File exists: licence/license
 #> ✔ PASS File exists: readme.md
 #> ✔ PASS Has .gitignore
@@ -189,10 +229,13 @@ results
 #> ✔ PASS No .xlsx files present (as expected)
 #> ✔ PASS No absolute file paths in code
 #> ✔ PASS No data files stored under code
+#> ✔ PASS No files too large for GitHub (50 MB)
 #> ✔ PASS No setwd() calls in code
 #> ✔ PASS No spaces in filenames
+#> ✔ PASS No unrecognised files at the project root
+#> ✔ PASS _quarto.yml renders processing before analysis
 #> ────────────────────────────────────────────────────────────────────────────────
-#> 1 of 33 checks failed. (6 skipped)
+#> 1 of 37 checks failed. (7 skipped)
 
 # Overall result
 summary(results)$passed
@@ -201,7 +244,7 @@ summary(results)$passed
 # Throw an error if any check fails, e.g., to fail a GitHub Actions job
 try(validator(project, strict = TRUE))
 #> Error in validator(project, strict = TRUE) : 
-#>   1 of 33 psych-DS-ish checks failed in /tmp/Rtmps5QLqT/my_project.
+#>   1 of 37 psych-DS-ish checks failed in /tmp/Rtmp3gubsi/my_project.
 #> ✖ README has been customised (no template placeholders): Replace the template
 #>   text in README.md: '# Project Title'; 'Add aims, data sources, and
 #>   reproduction steps.'; 'Authors (Year). Title. URL.'
@@ -212,47 +255,52 @@ if (requireNamespace("knitr", quietly = TRUE)) {
 }
 #> 
 #> 
-#> |Test                                                             |Status |Details / Guidance                                                                                                                          |
-#> |:----------------------------------------------------------------|:------|:-------------------------------------------------------------------------------------------------------------------------------------------|
-#> |README has been customised (no template placeholders)            |FAIL   |Replace the template text in README.md: '# Project Title'; 'Add aims, data sources, and reproduction steps.'; 'Authors (Year). Title. URL.' |
-#> |Codebooks are completed (no 'TO BE COMPLETED MANUALLY')          |SKIP   |No data files under data/.                                                                                                                  |
-#> |Data files are documented in dataset_description.json (psych-DS) |SKIP   |No data files under data/.                                                                                                                  |
-#> |Every data file has a codebook                                   |SKIP   |No data files under data/.                                                                                                                  |
-#> |Processed data file names follow the psych-DS convention         |SKIP   |No data files under data/.                                                                                                                  |
-#> |Raw data unchanged since first committed (git)                   |SKIP   |Not a git repository (or git is not installed), so the history of data/raw/ cannot be checked.                                              |
-#> |Rendered .html files are up to date with their .qmd              |SKIP   |No rendered .html files found next to .qmd files.                                                                                           |
-#> |All .qmd files reside in code, tools                             |PASS   |-                                                                                                                                           |
-#> |Directory exists: code                                           |PASS   |-                                                                                                                                           |
-#> |Directory exists: data                                           |PASS   |-                                                                                                                                           |
-#> |Directory exists: data/outputs                                   |PASS   |-                                                                                                                                           |
-#> |Directory exists: data/outputs/fitted_models                     |PASS   |-                                                                                                                                           |
-#> |Directory exists: data/outputs/plots                             |PASS   |-                                                                                                                                           |
-#> |Directory exists: data/outputs/results                           |PASS   |-                                                                                                                                           |
-#> |Directory exists: data/processed                                 |PASS   |-                                                                                                                                           |
-#> |Directory exists: data/raw                                       |PASS   |-                                                                                                                                           |
-#> |Directory exists: methods                                        |PASS   |-                                                                                                                                           |
-#> |Directory exists: preregistration                                |PASS   |-                                                                                                                                           |
-#> |Directory exists: reports                                        |PASS   |-                                                                                                                                           |
-#> |File exists: licence/license                                     |PASS   |-                                                                                                                                           |
-#> |File exists: readme.md                                           |PASS   |-                                                                                                                                           |
-#> |Has .gitignore                                                   |PASS   |-                                                                                                                                           |
-#> |License name is canonical (LICENSE)                              |PASS   |-                                                                                                                                           |
-#> |No .R files present (as expected)                                |PASS   |-                                                                                                                                           |
-#> |No .Rmd files present (as expected)                              |PASS   |-                                                                                                                                           |
-#> |No .csv files present (as expected)                              |PASS   |-                                                                                                                                           |
-#> |No .docx files present (as expected)                             |PASS   |-                                                                                                                                           |
-#> |No .dta files present (as expected)                              |PASS   |-                                                                                                                                           |
-#> |No .feather files present (as expected)                          |PASS   |-                                                                                                                                           |
-#> |No .pdf files present (as expected)                              |PASS   |-                                                                                                                                           |
-#> |No .png files present (as expected)                              |PASS   |-                                                                                                                                           |
-#> |No .rds files present (as expected)                              |PASS   |-                                                                                                                                           |
-#> |No .sav files present (as expected)                              |PASS   |-                                                                                                                                           |
-#> |No .tsv files present (as expected)                              |PASS   |-                                                                                                                                           |
-#> |No .xlsx files present (as expected)                             |PASS   |-                                                                                                                                           |
-#> |No absolute file paths in code                                   |PASS   |-                                                                                                                                           |
-#> |No data files stored under code                                  |PASS   |-                                                                                                                                           |
-#> |No setwd() calls in code                                         |PASS   |-                                                                                                                                           |
-#> |No spaces in filenames                                           |PASS   |-                                                                                                                                           |
+#> |Test                                                             |Status |Details / Guidance                                                                                                                                                  |
+#> |:----------------------------------------------------------------|:------|:-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+#> |README has been customised (no template placeholders)            |FAIL   |Replace the template text in README.md: '# Project Title'; 'Add aims, data sources, and reproduction steps.'; 'Authors (Year). Title. URL.'                         |
+#> |Codebooks are completed (no 'TO BE COMPLETED MANUALLY')          |SKIP   |No data files under data/.                                                                                                                                          |
+#> |Data files are documented in dataset_description.json (psych-DS) |SKIP   |No data files under data/.                                                                                                                                          |
+#> |Every data file has a codebook                                   |SKIP   |No data files under data/.                                                                                                                                          |
+#> |Processed data file names follow the psych-DS convention         |SKIP   |No data files under data/.                                                                                                                                          |
+#> |Raw data match their recorded checksums                          |SKIP   |No raw_data_checksums.md5. Without git, run psychdsish::lock_raw_data() once the raw data are in place, so that later changes to them are detected.                 |
+#> |Raw data unchanged since first committed (git)                   |SKIP   |Not a git repository (or git is not installed), so the history of data/raw/ cannot be checked. Use git, or psychdsish::lock_raw_data() to record checksums instead. |
+#> |Rendered .html files are up to date with their .qmd              |SKIP   |No rendered .html files found next to .qmd files.                                                                                                                   |
+#> |All .qmd files reside in code, tools                             |PASS   |-                                                                                                                                                                   |
+#> |Directory exists: code                                           |PASS   |-                                                                                                                                                                   |
+#> |Directory exists: data                                           |PASS   |-                                                                                                                                                                   |
+#> |Directory exists: data/outputs                                   |PASS   |-                                                                                                                                                                   |
+#> |Directory exists: data/outputs/fitted_models                     |PASS   |-                                                                                                                                                                   |
+#> |Directory exists: data/outputs/plots                             |PASS   |-                                                                                                                                                                   |
+#> |Directory exists: data/outputs/results                           |PASS   |-                                                                                                                                                                   |
+#> |Directory exists: data/processed                                 |PASS   |-                                                                                                                                                                   |
+#> |Directory exists: data/raw                                       |PASS   |-                                                                                                                                                                   |
+#> |Directory exists: methods                                        |PASS   |-                                                                                                                                                                   |
+#> |Directory exists: preregistration                                |PASS   |-                                                                                                                                                                   |
+#> |Directory exists: reports                                        |PASS   |-                                                                                                                                                                   |
+#> |Every .qmd in code/ is listed in _quarto.yml                     |PASS   |-                                                                                                                                                                   |
+#> |File exists: licence/license                                     |PASS   |-                                                                                                                                                                   |
+#> |File exists: readme.md                                           |PASS   |-                                                                                                                                                                   |
+#> |Has .gitignore                                                   |PASS   |-                                                                                                                                                                   |
+#> |License name is canonical (LICENSE)                              |PASS   |-                                                                                                                                                                   |
+#> |No .R files present (as expected)                                |PASS   |-                                                                                                                                                                   |
+#> |No .Rmd files present (as expected)                              |PASS   |-                                                                                                                                                                   |
+#> |No .csv files present (as expected)                              |PASS   |-                                                                                                                                                                   |
+#> |No .docx files present (as expected)                             |PASS   |-                                                                                                                                                                   |
+#> |No .dta files present (as expected)                              |PASS   |-                                                                                                                                                                   |
+#> |No .feather files present (as expected)                          |PASS   |-                                                                                                                                                                   |
+#> |No .pdf files present (as expected)                              |PASS   |-                                                                                                                                                                   |
+#> |No .png files present (as expected)                              |PASS   |-                                                                                                                                                                   |
+#> |No .rds files present (as expected)                              |PASS   |-                                                                                                                                                                   |
+#> |No .sav files present (as expected)                              |PASS   |-                                                                                                                                                                   |
+#> |No .tsv files present (as expected)                              |PASS   |-                                                                                                                                                                   |
+#> |No .xlsx files present (as expected)                             |PASS   |-                                                                                                                                                                   |
+#> |No absolute file paths in code                                   |PASS   |-                                                                                                                                                                   |
+#> |No data files stored under code                                  |PASS   |-                                                                                                                                                                   |
+#> |No files too large for GitHub (50 MB)                            |PASS   |-                                                                                                                                                                   |
+#> |No setwd() calls in code                                         |PASS   |-                                                                                                                                                                   |
+#> |No spaces in filenames                                           |PASS   |-                                                                                                                                                                   |
+#> |No unrecognised files at the project root                        |PASS   |-                                                                                                                                                                   |
+#> |_quarto.yml renders processing before analysis                   |PASS   |-                                                                                                                                                                   |
 
 unlink(project, recursive = TRUE)
 ```

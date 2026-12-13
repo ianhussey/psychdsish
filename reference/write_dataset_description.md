@@ -13,6 +13,7 @@ write_dataset_description(
   project_root,
   name = NULL,
   description = NULL,
+  use_citation = TRUE,
   quiet = FALSE
 )
 ```
@@ -34,6 +35,16 @@ write_dataset_description(
   Character scalar. A description of the dataset. Defaults to the
   description in an existing file, or a placeholder to complete by hand.
 
+- use_citation:
+
+  Logical. If `TRUE` (default), the psych-DS recommended fields
+  `author`, `license`, `url`, `identifier` (the DOI), and `keywords` are
+  filled in from the project's `CITATION.cff` and `LICENSE` files,
+  skipping values that are still template placeholders. They are
+  refreshed on every run, so `CITATION.cff` stays the one place to edit
+  them. The title and abstract in `CITATION.cff` are also used as
+  defaults for `name` and `description`.
+
 - quiet:
 
   Logical. If `FALSE` (default), a one-line summary is printed as a
@@ -41,8 +52,9 @@ write_dataset_description(
 
 ## Value
 
-(Invisibly) a list with `path`, `name`, `description`, and `variables`
-(the variable names written).
+(Invisibly) a list with `path`, `name`, `description`, `variables` (the
+variable names written), `undocumented` (columns added without a
+codebook entry), and `dropped` (codebook variables left out).
 
 ## Details
 
@@ -61,8 +73,21 @@ onto `name`, `description`, and `unitText`. A `coding` entry that is not
 field for it. Where the same variable appears in more than one codebook,
 the first description is used.
 
+psych-DS requires `variableMeasured` to list every column of every
+`*_data.csv` file under `data/`, and no other variables. Columns that no
+codebook describes are therefore added with a "TO BE COMPLETED MANUALLY"
+description, and codebook variables that are not a column of any
+`*_data.csv` file (e.g., because the data are stored as `.xlsx`) are
+left out; both are reported in a message. Numeric ranges in the
+codebook's `values` column, e.g., "1 to 7", are written as `minValue`
+and `maxValue`.
+
+psych-DS expects a single `data/` folder at the project root, so
+projects created with `layout = "by_study"` cannot be fully psych-DS
+compliant; a warning says so. Use `layout = "by_type"` instead.
+
 Fields that the file already contains and that this function does not
-write (e.g., `author` or `license`) are kept.
+write (e.g., `funder`) are kept.
 
 Data file names in the templates follow the psych-DS convention of
 `key-value` pairs ending in `_data`, e.g.,
@@ -94,13 +119,14 @@ write.csv(
 )
 
 write_dataset_description(project, name = "My study", description = "A demo")
-#> Wrote /tmp/Rtmps5QLqT/psychds_project/dataset_description.json with 2 variable(s).
+#> Wrote /tmp/Rtmp3gubsi/psychds_project/dataset_description.json with 2 variable(s).
 cat(readLines(file.path(project, "dataset_description.json")), sep = "\n")
 #> {
 #>   "@context": "https://schema.org/",
 #>   "@type": "Dataset",
 #>   "name": "My study",
 #>   "description": "A demo",
+#>   "license": "https://creativecommons.org/licenses/by/4.0/",
 #>   "variableMeasured": [
 #>     {
 #>       "@type": "PropertyValue",

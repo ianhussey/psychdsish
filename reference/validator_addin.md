@@ -38,7 +38,7 @@ project <- file.path(tempdir(), "my_project")
 create_project_skeleton(project, quiet = TRUE)
 validator_addin(project, viewer = FALSE)
 #> ── psych-DS-ish validation ─────────────────────────────────────────────────────
-#> /tmp/Rtmps5QLqT/my_project
+#> /tmp/Rtmp3gubsi/my_project
 #> Layout: single study
 #> ✖ FAIL README has been customised (no template placeholders)
 #>        Replace the template text in README.md: '# Project Title'; 'Add aims, data sources, and reproduction steps.'; 'Authors (Year). Title. URL.'
@@ -50,8 +50,10 @@ validator_addin(project, viewer = FALSE)
 #>        No data files under data/.
 #> ◯ SKIP Processed data file names follow the psych-DS convention
 #>        No data files under data/.
+#> ◯ SKIP Raw data match their recorded checksums
+#>        No raw_data_checksums.md5. Without git, run psychdsish::lock_raw_data() once the raw data are in place, so that later changes to them are detected.
 #> ◯ SKIP Raw data unchanged since first committed (git)
-#>        Not a git repository (or git is not installed), so the history of data/raw/ cannot be checked.
+#>        Not a git repository (or git is not installed), so the history of data/raw/ cannot be checked. Use git, or psychdsish::lock_raw_data() to record checksums instead.
 #> ◯ SKIP Rendered .html files are up to date with their .qmd
 #>        No rendered .html files found next to .qmd files.
 #> ✔ PASS All .qmd files reside in code, tools
@@ -66,6 +68,7 @@ validator_addin(project, viewer = FALSE)
 #> ✔ PASS Directory exists: methods
 #> ✔ PASS Directory exists: preregistration
 #> ✔ PASS Directory exists: reports
+#> ✔ PASS Every .qmd in code/ is listed in _quarto.yml
 #> ✔ PASS File exists: licence/license
 #> ✔ PASS File exists: readme.md
 #> ✔ PASS Has .gitignore
@@ -84,9 +87,12 @@ validator_addin(project, viewer = FALSE)
 #> ✔ PASS No .xlsx files present (as expected)
 #> ✔ PASS No absolute file paths in code
 #> ✔ PASS No data files stored under code
+#> ✔ PASS No files too large for GitHub (50 MB)
 #> ✔ PASS No setwd() calls in code
 #> ✔ PASS No spaces in filenames
+#> ✔ PASS No unrecognised files at the project root
+#> ✔ PASS _quarto.yml renders processing before analysis
 #> ────────────────────────────────────────────────────────────────────────────────
-#> 1 of 33 checks failed. (6 skipped)
+#> 1 of 37 checks failed. (7 skipped)
 unlink(project, recursive = TRUE)
 ```

@@ -116,14 +116,14 @@ keep <- file.path(project, "tools", "project_creator.qmd")
 
 # Preview what would be deleted
 delete_project_skeleton(project, keep_file = keep, dry_run = TRUE)
-#> Dry run: would delete 30 items: .gitattributes, .gitignore, CITATION.cff, LICENSE, README.md, _quarto.yml, code, data, methods, my_project.Rproj, preregistration, reports, tools/project_validator.qmd, tools/style_all_files.qmd
+#> Dry run: would delete 31 items: .gitattributes, .gitignore, .psychdsignore, CITATION.cff, LICENSE, README.md, _quarto.yml, code, data, methods, my_project.Rproj, preregistration, reports, tools/project_validator.qmd, tools/style_all_files.qmd
 #> No files deleted. Set `dry_run = FALSE` to execute.
 
 # Delete everything except `keep`. confirm = FALSE skips the typed
 # confirmation: only use it when you are sure.
 delete_project_skeleton(project, keep_file = keep, confirm = FALSE)
-#> Deleted: .gitattributes, .gitignore, CITATION.cff, LICENSE, README.md, _quarto.yml, code, data, methods, my_project.Rproj, preregistration, reports, tools/project_validator.qmd, tools/style_all_files.qmd
-#> Protected file: /tmp/Rtmps5QLqT/my_project/tools/project_creator.qmd
+#> Deleted: .gitattributes, .gitignore, .psychdsignore, CITATION.cff, LICENSE, README.md, _quarto.yml, code, data, methods, my_project.Rproj, preregistration, reports, tools/project_validator.qmd, tools/style_all_files.qmd
+#> Protected file: /tmp/Rtmp3gubsi/my_project/tools/project_creator.qmd
 list.files(project, recursive = TRUE)
 #> [1] "tools/project_creator.qmd"
 

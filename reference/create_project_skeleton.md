@@ -1,11 +1,14 @@
-# Create an opinionated project directory skeleton following psych-ds-ish standard
+# Create a psych-DS-ish project skeleton
 
 This function creates a standardised-ish directory and file structure
 for a research project. The layout is loosely inspired by the
 [psych-DS](https://psych-ds.github.io/) specification, but is **not**
 fully psych-DS compliant. It adds extra conventions for reproducibility
 and common analysis workflows, including Quarto file templates and a
-`.gitignore` file. It does not comply with psych-ds's .json requirement.
+`.gitignore` file. psych-DS's `dataset_description.json` is optional
+rather than required:
+[`write_dataset_description()`](https://ianhussey.github.io/psychdsish/reference/write_dataset_description.md)
+generates it from the codebooks.
 
 ## Usage
 
@@ -17,6 +20,10 @@ create_project_skeleton(
   quarto_yml = TRUE,
   studies = 1,
   layout = c("by_study", "by_type"),
+  title = NULL,
+  authors = getOption("psychdsish.authors"),
+  license = getOption("psychdsish.license", "CC-BY-4.0"),
+  git = FALSE,
   quiet = FALSE
 )
 ```
@@ -69,9 +76,53 @@ create_project_skeleton(
     `code/study_1/processing.qmd` and `data/raw/study_1/`. Paths in the
     code gain a level (e.g., `../../data/raw/study_1/`).
 
+  psych-DS expects a single `data/` folder at the project root, so only
+  the `"by_type"` layout can be fully psych-DS compliant.
+
   In both layouts, `reports/` and `tools/` are shared by all studies at
   the project root. Re-running with a larger `studies` adds the new
   studies' folders and `.qmd` files without changing existing files.
+
+- title:
+
+  Character scalar or `NULL` (default). The project's title, written
+  into the README heading, `CITATION.cff`, and the
+  [`write_dataset_description()`](https://ianhussey.github.io/psychdsish/reference/write_dataset_description.md)
+  call in `processing.qmd`. If `NULL`, these keep a placeholder to
+  replace by hand.
+
+- authors:
+
+  The project's authors, in order: a character vector of names (e.g.,
+  `c("Ian Hussey", "Jane Doe")`, with the last word taken as the family
+  name), or a [`utils::person()`](https://rdrr.io/r/utils/person.html)
+  object, which can include an ORCID as
+  `comment = c(ORCID = "0000-0001-8906-7559")`. Written into
+  `CITATION.cff`, the `author` field of each `.qmd` file, and the
+  README's suggested citation. Defaults to the `psychdsish.authors`
+  option, so a lab can set it once in `.Rprofile`; if that is not set,
+  placeholders are written.
+
+- license:
+
+  Character. The licence for the project, as an SPDX identifier:
+  `"CC-BY-4.0"` (default), `"CC0-1.0"` (common for data), or `"MIT"`
+  (common for code). Written to `LICENSE`, `CITATION.cff`, and the
+  README. Defaults to the `psychdsish.license` option if set.
+
+- git:
+
+  Logical. If `TRUE`, the project is made a Git repository and its files
+  are committed, so that
+  [`validator()`](https://ianhussey.github.io/psychdsish/reference/validator.md)
+  can check from the start that raw data are not changed after they are
+  committed. Nothing is done if the project is already inside a Git
+  repository. Requires Git (<https://git-scm.com>); if the commit fails,
+  e.g., because Git does not yet know your name and email, the
+  repository is still created and the message says how to commit.
+  Defaults to `FALSE`. Without Git, use
+  [`lock_raw_data()`](https://ianhussey.github.io/psychdsish/reference/lock_raw_data.md)
+  to detect changes to the raw data.
 
 - quiet:
 
@@ -134,7 +185,7 @@ file so that they are tracked by Git.
 
 The following files are created (if not already present):
 
-- `LICENSE` - CC BY 4.0 license text
+- `LICENSE` - the licence chosen with `license` (CC BY 4.0 by default)
 
 - `README.md` - skeleton README describing project aims and structure
 
@@ -148,14 +199,20 @@ The following files are created (if not already present):
 - `CITATION.cff` - citation metadata template; GitHub uses it to show a
   "Cite this repository" button
 
+- `.psychdsignore` - lists the files that psych-DS validators should not
+  check (code, documents, codebooks, outputs), as the psych-DS
+  specification recommends
+
 - `.gitignore` - ignores R history, session data, caches, temp files,
   OS-specific clutter, and large output directories
 
-- `code/analysis.qmd` - Quarto analysis template with metadata, setup
-  chunk, and [`sessionInfo()`](https://rdrr.io/r/utils/sessionInfo.html)
-  chunk
+- `code/analysis.qmd` - Quarto analysis template with metadata, a setup
+  chunk, a chunk that reads the processed data, examples of saving
+  plots, fitted models, and results tables to `data/outputs/`, and a
+  [`sessionInfo()`](https://rdrr.io/r/utils/sessionInfo.html) chunk
 
-- `code/processing.qmd` - Quarto processing template (same structure)
+- `code/processing.qmd` - Quarto processing template with the same
+  structure, and a chunk that creates a codebook for the processed data
 
 - `tools/project_creator.qmd` - re-runs `create_project_skeleton()` from
   within the project, with an optional (not evaluated by default) chunk
@@ -191,26 +248,56 @@ Quarto `.qmd` files are pre-filled with:
 # e.g., create_project_skeleton("~/git/my_project")
 project <- file.path(tempdir(), "my_project")
 create_project_skeleton(project)
-#> Created 20, overwrote 0, and skipped 0 existing files in /tmp/Rtmps5QLqT/my_project.
+#> Created 21, overwrote 0, and skipped 0 existing files in /tmp/Rtmp3gubsi/my_project.
 list.files(project, all.files = TRUE)
 #>  [1] "."                ".."               ".gitattributes"   ".gitignore"      
-#>  [5] "CITATION.cff"     "LICENSE"          "README.md"        "_quarto.yml"     
-#>  [9] "code"             "data"             "methods"          "my_project.Rproj"
-#> [13] "preregistration"  "reports"          "tools"           
+#>  [5] ".psychdsignore"   "CITATION.cff"     "LICENSE"          "README.md"       
+#>  [9] "_quarto.yml"      "code"             "data"             "methods"         
+#> [13] "my_project.Rproj" "preregistration"  "reports"          "tools"           
+
+# Fill in the title, authors, and licence instead of placeholders
+with_metadata <- file.path(tempdir(), "with_metadata")
+create_project_skeleton(
+  with_metadata,
+  title = "Stroop replication",
+  authors = person("Ian", "Hussey", comment = c(ORCID = "0000-0001-8906-7559")),
+  license = "CC0-1.0"
+)
+#> Created 21, overwrote 0, and skipped 0 existing files in /tmp/Rtmp3gubsi/with_metadata.
+cat(readLines(file.path(with_metadata, "CITATION.cff")), sep = "\n")
+#> # Citation metadata for this project, in Citation File Format (CFF).
+#> # On GitHub, this file adds a 'Cite this repository' button to the
+#> # repository page, which gives APA and BibTeX citations. Zenodo also
+#> # reads it when archiving a GitHub release.
+#> #
+#> # To customise: replace the placeholder values below, add one
+#> # '- family-names:' block per author, and uncomment 'doi' once you have
+#> # one. Documentation: https://citation-file-format.github.io
+#> cff-version: 1.2.0
+#> message: "If you use this project, please cite it as below."
+#> title: "Stroop replication"
+#> authors:
+#>   - family-names: "Hussey"
+#>     given-names: "Ian"
+#>     orcid: "https://orcid.org/0000-0001-8906-7559"
+#> date-released: "2026-12-13"
+#> license: CC0-1.0
+#> repository-code: "https://github.com/username/repository"
+#> # doi: 10.5281/zenodo.0000000
 
 # Running it again skips existing files, unless overwrite = TRUE
 create_project_skeleton(project)
-#> Created 0, overwrote 0, and skipped 20 existing files in /tmp/Rtmps5QLqT/my_project (use overwrite = TRUE to replace them).
+#> Created 0, overwrote 0, and skipped 21 existing files in /tmp/Rtmp3gubsi/my_project (use overwrite = TRUE to replace them).
 
 # A project with two studies, one folder per study (study_1/code/, ...)
 two_studies <- file.path(tempdir(), "two_studies")
 create_project_skeleton(two_studies, studies = 2)
-#> Created 29, overwrote 0, and skipped 0 existing files in /tmp/Rtmps5QLqT/two_studies.
+#> Created 30, overwrote 0, and skipped 0 existing files in /tmp/Rtmp3gubsi/two_studies.
 
 # The same, with one subfolder per study inside each folder (code/study_1/, ...)
 by_type <- file.path(tempdir(), "two_studies_by_type")
 create_project_skeleton(by_type, studies = 2, layout = "by_type")
-#> Created 29, overwrote 0, and skipped 0 existing files in /tmp/Rtmps5QLqT/two_studies_by_type.
+#> Created 30, overwrote 0, and skipped 0 existing files in /tmp/Rtmp3gubsi/two_studies_by_type.
 
-unlink(c(project, two_studies, by_type), recursive = TRUE)
+unlink(c(project, with_metadata, two_studies, by_type), recursive = TRUE)
 ```

@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">psychdsish</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.3.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -102,21 +102,34 @@ the console:</p>
 written where you say. From the <code>tools/project_creator.qmd</code>
 file that the skeleton creates, use <code>project_root = "../"</code> to
 write to the project root one level up.</p>
+<p>The title, authors, and licence can be filled in from the start,
+instead of leaving placeholders in the README,
+<code>CITATION.cff</code>, and the <code>.qmd</code> files, and
+<code>git = TRUE</code> makes the project a Git repository with its
+files committed:</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/create_project_skeleton.html">create_project_skeleton</a></span><span class="op">(</span></span>
+<span>  project_root <span class="op">=</span> <span class="st">"~/git/my_project"</span>,</span>
+<span>  title <span class="op">=</span> <span class="st">"Stroop replication"</span>,</span>
+<span>  authors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Ian Hussey"</span>, <span class="st">"Jane Doe"</span><span class="op">)</span>,</span>
+<span>  license <span class="op">=</span> <span class="st">"CC0-1.0"</span>,</span>
+<span>  git <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span><span class="op">)</span></span></code></pre></div>
 <p>Here is a complete, self-contained round-trip inside a temporary
 directory:</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">project</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"demo_project"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/create_project_skeleton.html">create_project_skeleton</a></span><span class="op">(</span>project_root <span class="op">=</span> <span class="va">project</span>, overwrite <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Created 20, overwrote 0, and skipped 0 existing files in /tmp/Rtmp5QQD6Q/demo_project.</span></span>
+<span><span class="co">#&gt; Created 21, overwrote 0, and skipped 0 existing files in /tmp/Rtmp7m3eM6/demo_project.</span></span>
 <span></span>
 <span><span class="co"># the top-level files and folders that were created</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/list.files.html" class="external-link">list.files</a></span><span class="op">(</span><span class="va">project</span>, all.files <span class="op">=</span> <span class="cn">TRUE</span>, no.. <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="co">#&gt;  [1] "_quarto.yml"        ".gitattributes"     ".gitignore"        </span></span>
-<span><span class="co">#&gt;  [4] "CITATION.cff"       "code"               "data"              </span></span>
-<span><span class="co">#&gt;  [7] "demo_project.Rproj" "LICENSE"            "methods"           </span></span>
-<span><span class="co">#&gt; [10] "preregistration"    "README.md"          "reports"           </span></span>
-<span><span class="co">#&gt; [13] "tools"</span></span></code></pre></div>
+<span><span class="co">#&gt;  [4] ".psychdsignore"     "CITATION.cff"       "code"              </span></span>
+<span><span class="co">#&gt;  [7] "data"               "demo_project.Rproj" "LICENSE"           </span></span>
+<span><span class="co">#&gt; [10] "methods"            "preregistration"    "README.md"         </span></span>
+<span><span class="co">#&gt; [13] "reports"            "tools"</span></span></code></pre></div>
 <p>The skeleton separates raw data, processed data, analysis code,
 outputs, and documentation:</p>
 <pre class="text"><code>my_project/
@@ -157,7 +170,7 @@ study its own copy of the single-study structure, and
 <code>"by_type"</code> keeps one <code>code/</code>, <code>data/</code>,
 etc. with a subfolder per study inside each. <code><a href="../reference/validator.html">validator()</a></code>
 detects the layout automatically.</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/create_project_skeleton.html">create_project_skeleton</a></span><span class="op">(</span><span class="st">"~/git/my_project"</span>, studies <span class="op">=</span> <span class="fl">2</span>, layout <span class="op">=</span> <span class="st">"by_type"</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
@@ -174,15 +187,15 @@ psych-DS <code>key-value</code> convention. <code>SKIP</code> means the
 check could not be run.</p>
 <p>A freshly created skeleton fails only one test, as a reminder to
 replace the template text in its <code>README.md</code>. Several are
-skipped: the raw data check, because the project is not yet a git
-repository; the rendered <code>.html</code> check, because nothing has
-been rendered; and the codebook and data file name checks, because there
-are no data yet:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+skipped: the raw data checks, because the project is not yet a git
+repository and has no recorded raw data checksums; the rendered
+<code>.html</code> check, because nothing has been rendered; and the
+codebook and data file name checks, because there are no data yet:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/validator.html">validator</a></span><span class="op">(</span>project_root <span class="op">=</span> <span class="va">project</span><span class="op">)</span></span>
 <span><span class="va">res</span></span>
 <span><span class="co">#&gt; ── psych-DS-ish validation ─────────────────────────────────────────────────────</span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">/tmp/Rtmp5QQD6Q/demo_project</span></span></span>
+<span><span class="co">#&gt; <span style="color: #555555;">/tmp/Rtmp7m3eM6/demo_project</span></span></span>
 <span><span class="co">#&gt; <span style="color: #555555;">Layout: single study</span></span></span>
 <span><span class="co">#&gt; <span style="color: #BB0000;">✖ FAIL</span> README has been customised (no template placeholders)</span></span>
 <span><span class="co">#&gt;        <span style="color: #555555;">Replace the template text in README.md: '# Project Title'; 'Add aims, data sources, and reproduction steps.'; 'Authors (Year). Title. URL.'</span></span></span>
@@ -194,8 +207,10 @@ are no data yet:</p>
 <span><span class="co">#&gt;        <span style="color: #555555;">No data files under data/.</span></span></span>
 <span><span class="co">#&gt; <span style="color: #BBBB00;">◯ SKIP</span> Processed data file names follow the psych-DS convention</span></span>
 <span><span class="co">#&gt;        <span style="color: #555555;">No data files under data/.</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BBBB00;">◯ SKIP</span> Raw data match their recorded checksums</span></span>
+<span><span class="co">#&gt;        <span style="color: #555555;">No raw_data_checksums.md5. Without git, run psychdsish::lock_raw_data() once the raw data are in place, so that later changes to them are detected.</span></span></span>
 <span><span class="co">#&gt; <span style="color: #BBBB00;">◯ SKIP</span> Raw data unchanged since first committed (git)</span></span>
-<span><span class="co">#&gt;        <span style="color: #555555;">Not a git repository (or git is not installed), so the history of data/raw/ cannot be checked.</span></span></span>
+<span><span class="co">#&gt;        <span style="color: #555555;">Not a git repository (or git is not installed), so the history of data/raw/ cannot be checked. Use git, or psychdsish::lock_raw_data() to record checksums instead.</span></span></span>
 <span><span class="co">#&gt; <span style="color: #BBBB00;">◯ SKIP</span> Rendered .html files are up to date with their .qmd</span></span>
 <span><span class="co">#&gt;        <span style="color: #555555;">No rendered .html files found next to .qmd files.</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BB00;">✔ PASS</span> All .qmd files reside in code, tools</span></span>
@@ -210,6 +225,7 @@ are no data yet:</p>
 <span><span class="co">#&gt; <span style="color: #00BB00;">✔ PASS</span> Directory exists: methods</span></span>
 <span><span class="co">#&gt; <span style="color: #00BB00;">✔ PASS</span> Directory exists: preregistration</span></span>
 <span><span class="co">#&gt; <span style="color: #00BB00;">✔ PASS</span> Directory exists: reports</span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔ PASS</span> Every .qmd in code/ is listed in _quarto.yml</span></span>
 <span><span class="co">#&gt; <span style="color: #00BB00;">✔ PASS</span> File exists: licence/license</span></span>
 <span><span class="co">#&gt; <span style="color: #00BB00;">✔ PASS</span> File exists: readme.md</span></span>
 <span><span class="co">#&gt; <span style="color: #00BB00;">✔ PASS</span> Has .gitignore</span></span>
@@ -228,19 +244,30 @@ are no data yet:</p>
 <span><span class="co">#&gt; <span style="color: #00BB00;">✔ PASS</span> No .xlsx files present (as expected)</span></span>
 <span><span class="co">#&gt; <span style="color: #00BB00;">✔ PASS</span> No absolute file paths in code</span></span>
 <span><span class="co">#&gt; <span style="color: #00BB00;">✔ PASS</span> No data files stored under code</span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔ PASS</span> No files too large for GitHub (50 MB)</span></span>
 <span><span class="co">#&gt; <span style="color: #00BB00;">✔ PASS</span> No setwd() calls in code</span></span>
 <span><span class="co">#&gt; <span style="color: #00BB00;">✔ PASS</span> No spaces in filenames</span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔ PASS</span> No unrecognised files at the project root</span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔ PASS</span> _quarto.yml renders processing before analysis</span></span>
 <span><span class="co">#&gt; ────────────────────────────────────────────────────────────────────────────────</span></span>
-<span><span class="co">#&gt; <span style="color: #BB0000;">1 of 33 checks failed.</span> (6 skipped)</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BB0000;">1 of 37 checks failed.</span> (7 skipped)</span></span></code></pre></div>
 <p>The rules cover, among other things, which directories must exist,
 where each file type is allowed to live (for example, data files under
 <code>data/</code>, scripts under <code>code/</code> or
 <code>tools/</code>), that filenames contain no spaces, that raw data
 have not changed since they were first committed to git, that rendered
 <code>.html</code> files are up to date, that code contains no
-<code><a href="https://rdrr.io/r/base/getwd.html" class="external-link">setwd()</a></code> calls or absolute paths, and that every data file
-has a completed codebook. See <code><a href="../reference/validator.html">?validator</a></code> for the full set
-of rules.</p>
+<code><a href="https://rdrr.io/r/base/getwd.html" class="external-link">setwd()</a></code> calls or absolute paths, that
+<code>_quarto.yml</code> renders every <code>.qmd</code> in
+<code>code/</code>, and that every data file has a completed codebook.
+Warnings flag data columns that may identify participants (e.g., the IP
+addresses that Qualtrics exports by default) and files too large for
+GitHub. See <code><a href="../reference/validator.html">?validator</a></code> for the full set of rules.</p>
+<p>Without git, <code><a href="../reference/lock_raw_data.html">lock_raw_data()</a></code> records checksums of the
+raw data, and <code><a href="../reference/validator.html">validator()</a></code> then reports any raw data file
+that has changed:</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/lock_raw_data.html">lock_raw_data</a></span><span class="op">(</span>project_root <span class="op">=</span> <span class="st">"."</span><span class="op">)</span></span></code></pre></div>
 <p>To fail a continuous integration job (e.g., GitHub Actions) when any
 check fails, use <code>validator(strict = TRUE)</code>.</p>
 </div>
@@ -253,14 +280,20 @@ compliant <code>dataset_description.json</code>,
 <code><a href="../reference/write_dataset_description.html">write_dataset_description()</a></code> creates it in the project root
 from the project’s codebooks, so each variable is still described only
 once:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/write_dataset_description.html">write_dataset_description</a></span><span class="op">(</span></span>
 <span>  project_root <span class="op">=</span> <span class="st">"."</span>,</span>
 <span>  name <span class="op">=</span> <span class="st">"My study"</span>,</span>
 <span>  description <span class="op">=</span> <span class="st">"What the dataset contains"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p>psychdsish does not check full psych-DS compliance itself: use the <a href="https://psych-ds.github.io/validator/" class="external-link">psych-DS validator</a> for
-that.</p>
+<p><code>variableMeasured</code> lists exactly the columns of the
+<code>*_data.csv</code> files, as psych-DS requires, and the author,
+licence, and other recommended fields are taken from
+<code>CITATION.cff</code> and <code>LICENSE</code>. To check the project
+against the full psych-DS standard, use
+<code>validator(psychds = TRUE)</code>, which runs the official psych-DS
+validator from the ‘psychds’ package (it needs Node.js), or the <a href="https://psych-ds.github.io/validator/" class="external-link">psych-DS validator</a>
+website.</p>
 </div>
 <div class="section level2">
 <h2 id="deleting-a-skeleton">Deleting a skeleton<a class="anchor" aria-label="anchor" href="#deleting-a-skeleton"></a>
@@ -271,15 +304,15 @@ confirmation and the presence of a “sentinel” file (such as
 <code>.gitignore</code>) so that you cannot point it at an arbitrary
 directory by accident. Always preview with <code>dry_run = TRUE</code>
 first.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># preview only -- nothing is removed</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/invisible.html" class="external-link">invisible</a></span><span class="op">(</span><span class="fu"><a href="../reference/delete_project_skeleton.html">delete_project_skeleton</a></span><span class="op">(</span>project_root <span class="op">=</span> <span class="va">project</span>, confirm <span class="op">=</span> <span class="cn">FALSE</span>, dry_run <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Dry run: would delete 32 items: _quarto.yml, .gitattributes, .gitignore, CITATION.cff, code, data, demo_project.Rproj, LICENSE, methods, preregistration, README.md, reports, tools</span></span>
+<span><span class="co">#&gt; Dry run: would delete 33 items: _quarto.yml, .gitattributes, .gitignore, .psychdsignore, CITATION.cff, code, data, demo_project.Rproj, LICENSE, methods, preregistration, README.md, reports, tools</span></span>
 <span><span class="co">#&gt; No files deleted. Set `dry_run = FALSE` to execute.</span></span>
 <span></span>
 <span><span class="co"># actually remove the demo project (non-interactive)</span></span>
 <span><span class="fu"><a href="../reference/delete_project_skeleton.html">delete_project_skeleton</a></span><span class="op">(</span>project_root <span class="op">=</span> <span class="va">project</span>, confirm <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Deleted: _quarto.yml, .gitattributes, .gitignore, CITATION.cff, code, data, demo_project.Rproj, LICENSE, methods, preregistration, README.md, reports, tools</span></span>
+<span><span class="co">#&gt; Deleted: _quarto.yml, .gitattributes, .gitignore, .psychdsignore, CITATION.cff, code, data, demo_project.Rproj, LICENSE, methods, preregistration, README.md, reports, tools</span></span>
 <span><span class="co">#&gt; Protected file: /home/runner/work/psychdsish/psychdsish/vignettes/psychdsish.Rmd</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.exists</a></span><span class="op">(</span><span class="va">project</span><span class="op">)</span></span>

@@ -16,6 +16,10 @@ create_psychdsish_project(
   quarto_yml = TRUE,
   studies = "1",
   layout = "by_study",
+  title = "",
+  authors = "",
+  license = "CC-BY-4.0",
+  git = FALSE,
   ...
 )
 ```
@@ -43,6 +47,29 @@ create_psychdsish_project(
   Multi-study layout, `"by_study"` or `"by_type"`. Passed to
   [`create_project_skeleton()`](https://ianhussey.github.io/psychdsish/reference/create_project_skeleton.md).
 
+- title:
+
+  Project title, as text from the New Project wizard; empty for a
+  placeholder. Passed to
+  [`create_project_skeleton()`](https://ianhussey.github.io/psychdsish/reference/create_project_skeleton.md).
+
+- authors:
+
+  Authors, as comma-separated text from the New Project wizard; empty
+  for the `psychdsish.authors` option or a placeholder. Passed to
+  [`create_project_skeleton()`](https://ianhussey.github.io/psychdsish/reference/create_project_skeleton.md).
+
+- license:
+
+  Licence, `"CC-BY-4.0"`, `"CC0-1.0"`, or `"MIT"`. Passed to
+  [`create_project_skeleton()`](https://ianhussey.github.io/psychdsish/reference/create_project_skeleton.md).
+
+- git:
+
+  Logical. Passed to
+  [`create_project_skeleton()`](https://ianhussey.github.io/psychdsish/reference/create_project_skeleton.md).
+  Set by the checkbox in the New Project wizard.
+
 - ...:
 
   Other inputs from the New Project wizard (ignored).
@@ -57,7 +84,12 @@ create_psychdsish_project(
 ``` r
 # What RStudio runs for a new two-study project
 project <- file.path(tempdir(), "wizard_project")
-create_psychdsish_project(project, studies = "2")
+create_psychdsish_project(
+  project,
+  studies = "2",
+  title = "Stroop replication",
+  authors = "Ian Hussey, Jane Doe"
+)
 list.files(project)
 #> [1] "CITATION.cff"         "LICENSE"              "README.md"           
 #> [4] "_quarto.yml"          "reports"              "study_1"             

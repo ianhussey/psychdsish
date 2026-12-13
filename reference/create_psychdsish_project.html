@@ -13,7 +13,7 @@ create_project_skeleton() instead."><meta property="og:image" content="https://i
 
     <a class="navbar-brand me-2" href="../index.html">psychdsish</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.3.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -53,6 +53,10 @@ New Directory &gt; psych-DS-ish Project</em> creates a project skeleton with
 <span>  quarto_yml <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  studies <span class="op">=</span> <span class="st">"1"</span>,</span>
 <span>  layout <span class="op">=</span> <span class="st">"by_study"</span>,</span>
+<span>  title <span class="op">=</span> <span class="st">""</span>,</span>
+<span>  authors <span class="op">=</span> <span class="st">""</span>,</span>
+<span>  license <span class="op">=</span> <span class="st">"CC-BY-4.0"</span>,</span>
+<span>  git <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -81,6 +85,27 @@ Passed to <code><a href="create_project_skeleton.html">create_project_skeleton()
 <code><a href="create_project_skeleton.html">create_project_skeleton()</a></code>.</p></dd>
 
 
+<dt id="arg-title">title<a class="anchor" aria-label="anchor" href="#arg-title"></a></dt>
+<dd><p>Project title, as text from the New Project wizard; empty
+for a placeholder. Passed to <code><a href="create_project_skeleton.html">create_project_skeleton()</a></code>.</p></dd>
+
+
+<dt id="arg-authors">authors<a class="anchor" aria-label="anchor" href="#arg-authors"></a></dt>
+<dd><p>Authors, as comma-separated text from the New Project
+wizard; empty for the <code>psychdsish.authors</code> option or a placeholder.
+Passed to <code><a href="create_project_skeleton.html">create_project_skeleton()</a></code>.</p></dd>
+
+
+<dt id="arg-license">license<a class="anchor" aria-label="anchor" href="#arg-license"></a></dt>
+<dd><p>Licence, <code>"CC-BY-4.0"</code>, <code>"CC0-1.0"</code>, or <code>"MIT"</code>. Passed to
+<code><a href="create_project_skeleton.html">create_project_skeleton()</a></code>.</p></dd>
+
+
+<dt id="arg-git">git<a class="anchor" aria-label="anchor" href="#arg-git"></a></dt>
+<dd><p>Logical. Passed to <code><a href="create_project_skeleton.html">create_project_skeleton()</a></code>. Set by the
+checkbox in the New Project wizard.</p></dd>
+
+
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Other inputs from the New Project wizard (ignored).</p></dd>
 
@@ -95,7 +120,12 @@ Passed to <code><a href="create_project_skeleton.html">create_project_skeleton()
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># What RStudio runs for a new two-study project</span></span></span>
 <span class="r-in"><span><span class="va">project</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"wizard_project"</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu">create_psychdsish_project</span><span class="op">(</span><span class="va">project</span>, studies <span class="op">=</span> <span class="st">"2"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">create_psychdsish_project</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">project</span>,</span></span>
+<span class="r-in"><span>  studies <span class="op">=</span> <span class="st">"2"</span>,</span></span>
+<span class="r-in"><span>  title <span class="op">=</span> <span class="st">"Stroop replication"</span>,</span></span>
+<span class="r-in"><span>  authors <span class="op">=</span> <span class="st">"Ian Hussey, Jane Doe"</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/list.files.html" class="external-link">list.files</a></span><span class="op">(</span><span class="va">project</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "CITATION.cff"         "LICENSE"              "README.md"           </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [4] "_quarto.yml"          "reports"              "study_1"             </span>

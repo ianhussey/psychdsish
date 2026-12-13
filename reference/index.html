@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">psychdsish</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.3.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -46,7 +46,7 @@
           <code><a href="create_project_skeleton.html">create_project_skeleton()</a></code>
 
         </dt>
-        <dd>Create an opinionated project directory skeleton following psych-ds-ish standard</dd>
+        <dd>Create a psych-DS-ish project skeleton</dd>
 
         <dt>
 
@@ -69,7 +69,7 @@
           <code><a href="validator.html">validator()</a></code>
 
         </dt>
-        <dd>Validate a project directory structure against psych-ds-ish requirements</dd>
+        <dd>Check that a project follows the psych-DS-ish conventions</dd>
 
         <dt>
 
@@ -77,6 +77,22 @@
 
         </dt>
         <dd>Validate the current project from the RStudio Addins menu</dd>
+      </dl></div><div class="section level2">
+      <h2 id="protect-the-raw-data">Protect the raw data<a class="anchor" aria-label="anchor" href="#protect-the-raw-data"></a></h2>
+
+      <div class="section-desc"><p>Record checksums of the raw data, so that validator() reports any change to them, also in projects that do not use Git.</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="lock_raw_data.html">lock_raw_data()</a></code>
+
+        </dt>
+        <dd>Record checksums of the raw data, so that changes to them can be detected</dd>
       </dl></div><div class="section level2">
       <h2 id="describe-the-data-psych-ds-metadata-">Describe the data (psych-DS metadata)<a class="anchor" aria-label="anchor" href="#describe-the-data-psych-ds-metadata-"></a></h2>
 
@@ -108,7 +124,7 @@
           <code><a href="style_all_files.html">style_all_files()</a></code>
 
         </dt>
-        <dd>Style All Code in R, R Markdown, and Quarto Files in a Project</dd>
+        <dd>Style all R, R Markdown, and Quarto files in a project</dd>
 
         <dt>
 
@@ -122,7 +138,7 @@
           <code><a href="check_unused_dependencies.html">check_unused_dependencies()</a></code>
 
         </dt>
-        <dd>Scan a project for possibly-unused packages across all QMD/RMD files</dd>
+        <dd>Find packages that are loaded but possibly unused in a project's .qmd and .Rmd files</dd>
 
         <dt>
 

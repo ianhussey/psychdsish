@@ -10,8 +10,8 @@
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Keep Data, R Code, and Outputs Organized and Reproducible">
-<meta name="description" content="Creates a standardised project skeleton for research projects in R that is loosely inspired by the psych-DS data standard (&lt;https://psych-ds.github.io/&gt;) for psychological data, and checks whether an existing project follows the same conventions. The layout is not fully psych-DS compliant -- most notably the dataset_description.json metadata file is optional rather than required, and can be generated from the codebook files -- hence psych-DS-ish. Single- and multi-study projects are supported. Alongside the directory structure it generates Quarto templates for processing and analysis code (including a codebook for the processed data), a README, a licence, a citation file, a .gitignore with sensible defaults, and a Quarto project file that renders the code in order. A validator function reports whether a project follows the conventions, including whether raw data have changed since they were first committed to Git and whether rendered reports are up to date, and, where it does not, how to fix it. RStudio users can create projects from the New Project wizard and validate them from the Addins menu. See Hussey (2026) &lt;doi:10.5281/zenodo.21441984&gt; for the archived software record.">
-<meta property="og:description" content="Creates a standardised project skeleton for research projects in R that is loosely inspired by the psych-DS data standard (&lt;https://psych-ds.github.io/&gt;) for psychological data, and checks whether an existing project follows the same conventions. The layout is not fully psych-DS compliant -- most notably the dataset_description.json metadata file is optional rather than required, and can be generated from the codebook files -- hence psych-DS-ish. Single- and multi-study projects are supported. Alongside the directory structure it generates Quarto templates for processing and analysis code (including a codebook for the processed data), a README, a licence, a citation file, a .gitignore with sensible defaults, and a Quarto project file that renders the code in order. A validator function reports whether a project follows the conventions, including whether raw data have changed since they were first committed to Git and whether rendered reports are up to date, and, where it does not, how to fix it. RStudio users can create projects from the New Project wizard and validate them from the Addins menu. See Hussey (2026) &lt;doi:10.5281/zenodo.21441984&gt; for the archived software record.">
+<meta name="description" content="Creates a standardised project skeleton for research projects in R that is loosely inspired by the psych-DS data standard (&lt;https://psych-ds.github.io/&gt;) for psychological data, and checks whether an existing project follows the same conventions. The layout is not fully psych-DS compliant -- most notably the dataset_description.json metadata file is optional rather than required, and can be generated from the codebook files -- hence psych-DS-ish. Single- and multi-study projects are supported. Alongside the directory structure it generates Quarto templates for processing and analysis code (including a codebook for the processed data), a README, a licence, a citation file, a .gitignore with sensible defaults, and a Quarto project file that renders the code in order. A validator function reports whether a project follows the conventions, including whether raw data have changed since they were first committed to Git or their checksums were recorded, whether rendered reports are up to date, and whether data files may contain personal data, and, where it does not, how to fix it. RStudio users can create projects from the New Project wizard and validate them from the Addins menu. See Hussey (2026) &lt;doi:10.5281/zenodo.21441984&gt; for the archived software record.">
+<meta property="og:description" content="Creates a standardised project skeleton for research projects in R that is loosely inspired by the psych-DS data standard (&lt;https://psych-ds.github.io/&gt;) for psychological data, and checks whether an existing project follows the same conventions. The layout is not fully psych-DS compliant -- most notably the dataset_description.json metadata file is optional rather than required, and can be generated from the codebook files -- hence psych-DS-ish. Single- and multi-study projects are supported. Alongside the directory structure it generates Quarto templates for processing and analysis code (including a codebook for the processed data), a README, a licence, a citation file, a .gitignore with sensible defaults, and a Quarto project file that renders the code in order. A validator function reports whether a project follows the conventions, including whether raw data have changed since they were first committed to Git or their checksums were recorded, whether rendered reports are up to date, and whether data files may contain personal data, and, where it does not, how to fix it. RStudio users can create projects from the New Project wizard and validate them from the Addins menu. See Hussey (2026) &lt;doi:10.5281/zenodo.21441984&gt; for the archived software record.">
 <meta property="og:image" content="https://ianhussey.github.io/psychdsish/logo.png">
 </head>
 <body>
@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="index.html">psychdsish</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.3.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -184,19 +184,40 @@
 <div class="section level2">
 <h2 id="creating-a-new-project">Creating a new project<a class="anchor" aria-label="anchor" href="#creating-a-new-project"></a>
 </h2>
-<p><strong>GUI option in RStudio:</strong> after installing psychdsish, restart RStudio, then go to <em>File &gt; New Project &gt; New Directory &gt; psych-DS-ish Project</em>. Enter a directory name, choose whether to create a <code>_quarto.yml</code> (on by default), set the number of studies and the multi-study layout if there is more than one study, and click <em>Create Project</em>. RStudio creates the skeleton below, opens it as a project, and opens <code>README.md</code>, <code>code/processing.qmd</code>, and <code>code/analysis.qmd</code>.</p>
+<p><strong>GUI option in RStudio:</strong> after installing psychdsish, restart RStudio, then go to <em>File &gt; New Project &gt; New Directory &gt; psych-DS-ish Project</em>. Enter a directory name, choose whether to create a <code>_quarto.yml</code> (on by default), set the number of studies and the multi-study layout if there is more than one study, optionally enter the title and authors, choose a licence, choose whether to create a Git repository, and click <em>Create Project</em>. RStudio creates the skeleton below, opens it as a project, and opens <code>README.md</code>, <code>code/processing.qmd</code>, and <code>code/analysis.qmd</code>.</p>
 <p><strong>CLI option in RStudio, Positron, or any other editor:</strong> Run this from the R console, then open the folder:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">psychdsish</span><span class="fu">::</span><span class="fu"><a href="reference/create_project_skeleton.html">create_project_skeleton</a></span><span class="op">(</span>project_root <span class="op">=</span> <span class="st">"~/git/my_project"</span><span class="op">)</span></span></code></pre></div>
+<p>Fill in the title, authors, and licence instead of leaving placeholders, and make the project a Git repository with its files committed:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">psychdsish</span><span class="fu">::</span><span class="fu"><a href="reference/create_project_skeleton.html">create_project_skeleton</a></span><span class="op">(</span></span>
+<span>  project_root <span class="op">=</span> <span class="st">"~/git/my_project"</span>,</span>
+<span>  title <span class="op">=</span> <span class="st">"Stroop replication"</span>,</span>
+<span>  authors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/utils/person.html" class="external-link">person</a></span><span class="op">(</span><span class="st">"Ian"</span>, <span class="st">"Hussey"</span>, comment <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>ORCID <span class="op">=</span> <span class="st">"0000-0001-8906-7559"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  license <span class="op">=</span> <span class="st">"CC-BY-4.0"</span>, <span class="co"># or "CC0-1.0" or "MIT"</span></span>
+<span>  git <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p><code>authors</code> can also be plain names, e.g., <code>c("Ian Hussey", "Jane Doe")</code>. To set your name once for every new project, add <code>options(psychdsish.authors = person("Ian", "Hussey"))</code> to your <code>.Rprofile</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="validating-a-project">Validating a project<a class="anchor" aria-label="anchor" href="#validating-a-project"></a>
 </h2>
 <p><strong>GUI option in RStudio:</strong> with the project open, click <em>Addins &gt; Validate psych-DS-ish project</em> in the toolbar. The results are printed in the console and shown as a colour-coded table in the Viewer pane. To run it with a keyboard shortcut, go to <em>Tools &gt; Modify Keyboard Shortcuts</em> and search for “psych-DS-ish”.</p>
 <p><strong>CLI option in RStudio, Positron, or any other editor:</strong> Run this from the R console in the project root:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">psychdsish</span><span class="fu">::</span><span class="fu"><a href="reference/validator.html">validator</a></span><span class="op">(</span><span class="st">"."</span><span class="op">)</span></span></code></pre></div>
-<p>Alternatively, render <code>tools/project_validator.qmd</code> for an HTML report, or use <code>validator(".", strict = TRUE)</code> to throw an error on any failure, e.g., in a GitHub Actions workflow.</p>
+<p>Alternatively, render <code>tools/project_validator.qmd</code> for an HTML report, or use <code>validator(".", strict = TRUE)</code> to throw an error on any failure, e.g., in a GitHub Actions workflow. <code>validator(".", psychds = TRUE)</code> also runs the official psych-DS validator, if the <a href="https://CRAN.R-project.org/package=psychds" class="external-link">psychds</a> package and Node.js are installed.</p>
+</div>
+<div class="section level2">
+<h2 id="protecting-raw-data">Protecting raw data<a class="anchor" aria-label="anchor" href="#protecting-raw-data"></a>
+</h2>
+<p>Raw data should never be changed after they are collected: all changes belong in code. <code><a href="reference/validator.html">validator()</a></code> checks this in two ways:</p>
+<ul>
+<li>
+<strong>Git:</strong> if the project is a Git repository, files in <code>data/raw/</code> must be unchanged since they were first committed. <code>create_project_skeleton(git = TRUE)</code> sets this up from the start.</li>
+<li>
+<strong>Checksums:</strong> without Git, e.g., for projects shared on OSF, run <code>psychdsish::lock_raw_data(".")</code> once the raw data are in place, and again whenever you add raw data. It records a checksum of each raw data file in <code>raw_data_checksums.md5</code>, and <code><a href="reference/validator.html">validator()</a></code> then reports any file that has changed or gone missing.</li>
+</ul>
 </div>
 <div class="section level2">
 <h2 id="skeleton-project-structure-created-by-create_project_skeleton">Skeleton project structure created by <code>create_project_skeleton()</code>
@@ -206,14 +227,15 @@
 <pre class="text"><code>github_repository_name/
 ├── .gitattributes  # ignores .html files to help github detect R repos
 ├── .gitignore  # includes reasonable defaults
+├── .psychdsignore  # files the psych-DS validator should not check
 ├── _quarto.yml  # renders code/processing.qmd then code/analysis.qmd via `quarto render` (skip with `quarto_yml = FALSE`)
 ├── CITATION.cff  # citation metadata template: gives a 'Cite this repository' button on GitHub
 ├── github_repository_name.Rproj  # RStudio project file, named after the project folder (skip with `rproj = FALSE`)
 ├── LICENSE  # CC BY 4.0
 ├── README.md  # including overview, structure, reproduciblity instructions, license, suggested citation
 ├── code/
-│   ├── analysis.qmd  # template created
-│   └── processing.qmd  # template created
+│   ├── analysis.qmd  # template: reads the processed data, saves plots, models, and results
+│   └── processing.qmd  # template: includes a chunk that creates the codebook
 ├── data/
 │   ├── outputs/
 │   │   ├── fitted_models/
@@ -233,7 +255,7 @@
 <h2 id="multi-study-projects">Multi-study projects<a class="anchor" aria-label="anchor" href="#multi-study-projects"></a>
 </h2>
 <p>For projects with more than one study, set <code>studies</code>, and choose a <code>layout</code>:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># one folder per study (default)</span></span>
 <span><span class="fu"><a href="reference/create_project_skeleton.html">create_project_skeleton</a></span><span class="op">(</span><span class="st">"~/git/my_project"</span>, studies <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
 <span></span>
@@ -273,6 +295,7 @@
 ├── preregistration/study_1/, study_2/
 ├── reports/  # shared by all studies
 └── tools/</code></pre>
+<p>psych-DS expects a single <code>data/</code> folder at the project root, so only <code>layout = "by_type"</code> can be fully psych-DS compliant.</p>
 <p>In both layouts, the root-level files (README, LICENSE, <code>CITATION.cff</code>, <code>.gitignore</code>, <code>_quarto.yml</code>, <code>.Rproj</code>) are shared, and <code>_quarto.yml</code> renders each study’s processing and analysis files in turn. To add a study later, increase <code>studies</code> in <code>tools/project_creator.qmd</code> and render it, then add the new files to <code>_quarto.yml</code>. <code><a href="reference/validator.html">validator()</a></code> detects the layout automatically. Analyses that combine studies can go in a root-level <code>code/</code> folder (by study) or in <code>code/</code> outside the study subfolders (by type).</p>
 </div>
 <div class="section level2">
@@ -287,13 +310,13 @@
 <li>
 <strong><code>dataset_description.json</code></strong> is the more psych-DS compliant route. <code><a href="reference/write_dataset_description.html">write_dataset_description()</a></code> writes it in the project root from the codebooks, mapping each codebook row onto a <code>PropertyValue</code> in <code>variableMeasured</code>, so each variable is still described only once:</li>
 </ul>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">psychdsish</span><span class="fu">::</span><span class="fu"><a href="reference/write_dataset_description.html">write_dataset_description</a></span><span class="op">(</span></span>
 <span>  project_root <span class="op">=</span> <span class="st">"."</span>,</span>
 <span>  name <span class="op">=</span> <span class="st">"My study"</span>,</span>
 <span>  description <span class="op">=</span> <span class="st">"What the dataset contains"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p><code>processing.qmd</code> includes this call in a chunk that is not run by default. Note that psychdsish does not check psych-DS compliance itself: use the <a href="https://psych-ds.github.io/validator/" class="external-link">psych-DS validator</a> for that.</p>
+<p><code>processing.qmd</code> includes this call in a chunk that is not run by default. The result is what psych-DS requires: <code>variableMeasured</code> lists exactly the columns of the <code>*_data.csv</code> files (columns without a codebook are added with a placeholder description, and reported), and the recommended <code>author</code>, <code>license</code>, <code>url</code>, <code>identifier</code>, and <code>keywords</code> fields are filled in from <code>CITATION.cff</code> and <code>LICENSE</code>, so they too are only written once. To check the result against the standard itself, use <code>validator(".", psychds = TRUE)</code> or the <a href="https://psych-ds.github.io/validator/" class="external-link">psych-DS validator</a>.</p>
 </div>
 <div class="section level2">
 <h2 id="validation-rules-checked-by-validator">Validation rules checked by <code>validator()</code>
@@ -349,7 +372,34 @@
 </tr>
 <tr>
 <td><strong>.png</strong></td>
-<td>In <code>data/outputs/plots/</code> or <code>data/raw/</code>
+<td>In <code>data/outputs/plots/</code>, <code>data/raw/</code>, or <code>methods/</code> (e.g., stimuli)</td>
+<td>Anywhere else</td>
+</tr>
+<tr>
+<td>
+<strong>Other images</strong> (<code>.jpg</code>, <code>.svg</code>, <code>.tiff</code>, etc.)</td>
+<td>As <code>.png</code>
+</td>
+<td>Anywhere else</td>
+</tr>
+<tr>
+<td>
+<strong>Other data formats</strong> (<code>.parquet</code>, <code>.xls</code>, <code>.RData</code>, etc.)</td>
+<td>In <code>data/</code>
+</td>
+<td>Anywhere else</td>
+</tr>
+<tr>
+<td>
+<strong>Code in other languages</strong> (<code>.py</code>, <code>.ipynb</code>, <code>.sps</code>, <code>.do</code>, etc.)</td>
+<td>In <code>code/</code> or <code>tools/</code>
+</td>
+<td>Anywhere else</td>
+</tr>
+<tr>
+<td>
+<strong>Presentations</strong> (<code>.pptx</code>, <code>.key</code>)</td>
+<td>In <code>reports/</code> or <code>methods/</code>
 </td>
 <td>Anywhere else</td>
 </tr>
@@ -388,6 +438,18 @@
 <td>Modifying or deleting committed files in <code>data/raw/</code>, including uncommitted changes</td>
 </tr>
 <tr>
+<td>
+<strong>Raw data</strong> (with <code><a href="reference/lock_raw_data.html">lock_raw_data()</a></code>)</td>
+<td>Matching the checksums in <code>raw_data_checksums.md5</code>
+</td>
+<td>Modified or missing raw data files</td>
+</tr>
+<tr>
+<td>**_quarto.yml**</td>
+<td>Lists every <code>.qmd</code> in <code>code/</code>, and only files that exist</td>
+<td>A <code>.qmd</code> in <code>code/</code> that rendering the project would skip; a listed file that does not exist</td>
+</tr>
+<tr>
 <td><strong>Rendered .html</strong></td>
 <td>Newer than its <code>.qmd</code>
 </td>
@@ -415,7 +477,22 @@
 </tr>
 </tbody>
 </table>
-<p>Three further checks are reported as <code>WARN</code> rather than <code>FAIL</code>, because they concern psych-DS compliance rather than the project being broken: data file names that do not follow the psych-DS <code>key-value</code> convention (leniently for raw data, which often cannot be renamed), data files described only by a <code>.csv</code>/<code>.xlsx</code> codebook rather than in <code>dataset_description.json</code>, and codebooks or <code>.json</code> files that cannot be matched to the data file they describe. Warnings do not affect <code>validator(strict = TRUE)</code>.</p>
+<p>Further checks are reported as <code>WARN</code> rather than <code>FAIL</code>, because they are worth acting on but do not mean the project is broken:</p>
+<ul>
+<li>
+<strong>psych-DS compliance:</strong> data file names that do not follow the psych-DS <code>key-value</code> convention (leniently for raw data, which often cannot be renamed); data files described only by a <code>.csv</code>/<code>.xlsx</code> codebook rather than in <code>dataset_description.json</code>; codebooks or <code>.json</code> files that cannot be matched to the data file they describe; and a <code>dataset_description.json</code> that lacks a required field or whose <code>variableMeasured</code> does not match the columns of the <code>*_data.csv</code> files.</li>
+<li>
+<strong>Privacy:</strong> data columns whose names suggest personal data, e.g., the <code>IPAddress</code>, <code>LocationLatitude</code>, and <code>RecipientEmail</code> columns that Qualtrics exports by default, names, email addresses, or Prolific IDs.</li>
+<li>
+<strong>Large files:</strong> files over 50 MB that git does not ignore. GitHub warns about these and rejects files over 100 MB.</li>
+<li>
+<strong>Rendering order:</strong> a <code>_quarto.yml</code> with no <code>render:</code> list (Quarto then renders files alphabetically, so <code>analysis.qmd</code> before <code>processing.qmd</code>), or one that lists an analysis file before its processing file.</li>
+<li>
+<strong>Raw data checksums:</strong> raw data files added since <code><a href="reference/lock_raw_data.html">lock_raw_data()</a></code> was last run.</li>
+<li>
+<strong>Stray files:</strong> files at the project root other than the project’s own (README, licence, <code>.md</code> files, configuration files, etc.).</li>
+</ul>
+<p>Warnings do not affect <code>validator(strict = TRUE)</code>.</p>
 <p>Checks that cannot be run (e.g., the raw data check in a project that is not a git repository) are reported as <code>SKIP</code>. Use <code>validator(strict = TRUE)</code> to throw an error if any check fails, e.g., to fail a GitHub Actions job.</p>
 <div class="section level3">
 <h3 id="usage">Usage<a class="anchor" aria-label="anchor" href="#usage"></a>

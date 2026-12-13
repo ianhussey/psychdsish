@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">psychdsish</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.3.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -33,9 +33,47 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="psychdsish-development-version">psychdsish (development version)<a class="anchor" aria-label="anchor" href="#psychdsish-development-version"></a></h2>
+<h2 class="pkg-version" data-toc-text="0.3.0" id="psychdsish-030">psychdsish 0.3.0<a class="anchor" aria-label="anchor" href="#psychdsish-030"></a></h2>
 <div class="section level3">
-<h3 id="documentation-development-version">Documentation<a class="anchor" aria-label="anchor" href="#documentation-development-version"></a></h3>
+<h3 id="breaking-changes-0-3-0">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-0-3-0"></a></h3>
+<ul><li>
+<code><a href="../reference/validator.html">validator()</a></code> now defaults to <code>project_root = "."</code>, the working directory, like the other functions that only read a project. The <code>tools/</code> templates already pass <code>"../"</code>, so only calls that relied on the old default change.</li>
+<li>The <code>root</code> argument of <code><a href="../reference/style_all_files.html">style_all_files()</a></code>, <code><a href="../reference/check_unused_objects.html">check_unused_objects()</a></code>, and <code><a href="../reference/check_unused_dependencies.html">check_unused_dependencies()</a></code> is renamed to <code>project_root</code>, as in every other function. <code>root</code> still works, with a deprecation warning.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="new-features-0-3-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-3-0"></a></h3>
+<ul><li>
+<code><a href="../reference/create_project_skeleton.html">create_project_skeleton()</a></code> gains <code>title</code>, <code>authors</code>, and <code>license</code>, which fill in the README, <code>CITATION.cff</code>, <code>LICENSE</code>, the <code>.qmd</code> author fields, and the <code><a href="../reference/write_dataset_description.html">write_dataset_description()</a></code> call instead of leaving placeholders. <code>authors</code> takes names or <code><a href="https://rdrr.io/r/utils/person.html" class="external-link">person()</a></code> objects with ORCIDs, and defaults to the <code>psychdsish.authors</code> option; <code>license</code> is one of <code>"CC-BY-4.0"</code> (default), <code>"CC0-1.0"</code>, or <code>"MIT"</code>. The New Project wizard gains the same fields.</li>
+<li>
+<code>create_project_skeleton(git = TRUE)</code> (and a wizard checkbox) makes the project a Git repository with the skeleton committed, so the raw data check works from the start.</li>
+<li>New <code><a href="../reference/lock_raw_data.html">lock_raw_data()</a></code> records MD5 checksums of the raw data in <code>raw_data_checksums.md5</code>. <code><a href="../reference/validator.html">validator()</a></code> then fails when raw data no longer match them, and warns about raw data files not yet recorded, so changes to raw data are caught without Git too.</li>
+<li>
+<code><a href="../reference/write_dataset_description.html">write_dataset_description()</a></code> now writes a file that the psych-DS validator accepts: <code>variableMeasured</code> lists exactly the columns of the <code>*_data.csv</code> files (columns without a codebook get a placeholder description; codebook variables in no <code>*_data.csv</code> are left out; both are reported), numeric codebook ranges become <code>minValue</code> and <code>maxValue</code>, and <code>author</code>, <code>license</code>, <code>url</code>, <code>identifier</code>, and <code>keywords</code> are filled in from <code>CITATION.cff</code> and <code>LICENSE</code> (turn off with <code>use_citation = FALSE</code>). Projects with <code>layout = "by_study"</code> get a warning, as psych-DS expects a single <code>data/</code> folder at the root.</li>
+<li>
+<code>validator(psychds = TRUE)</code> also runs the official psych-DS validator bundled with the ‘psychds’ package (needs Node.js), reporting its errors as a <code>WARN</code>.</li>
+<li>The skeleton includes a <code>.psychdsignore</code>, and <code>analysis.qmd</code> now shows how to read the processed data and save plots, fitted models, and results tables to <code>data/outputs/</code>.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="new-checks-in-validator-0-3-0">New checks in <code>validator()</code>
+<a class="anchor" aria-label="anchor" href="#new-checks-in-validator-0-3-0"></a></h3>
+<ul><li>Every <code>.qmd</code> in <code>code/</code> must be in the <code>render:</code> list of <code>_quarto.yml</code>, so that rendering the project does not silently skip it, and every listed file must exist. A missing <code>render:</code> list, or an analysis file listed before a processing file, is a warning.</li>
+<li>An existing <code>dataset_description.json</code> is checked against the psych-DS requirements (WARN).</li>
+<li>Data columns whose names suggest personal data, e.g., the <code>IPAddress</code> and <code>LocationLatitude</code> columns that Qualtrics exports by default, are a warning.</li>
+<li>Files over 50 MB that git does not ignore are a warning, as GitHub rejects files over 100 MB.</li>
+<li>Images (<code>.jpg</code>, <code>.svg</code>, etc.), further data formats (<code>.parquet</code>, <code>.xls</code>, <code>.RData</code>, etc.), code in other languages (<code>.py</code>, <code>.ipynb</code>, <code>.sps</code>, <code>.do</code>, etc.), presentations, and other documents must be in the right folders. Images, including <code>.png</code>, are now also allowed in <code>methods/</code>, e.g., as stimuli.</li>
+<li>Unrecognised files at the project root are a warning.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="minor-improvements-0-3-0">Minor improvements<a class="anchor" aria-label="anchor" href="#minor-improvements-0-3-0"></a></h3>
+<ul><li>Paths and logical arguments are checked in every exported function, with clear errors.</li>
+<li>All functions that search a project skip hidden directories and share the same default <code>exclude_dirs</code>. <code><a href="../reference/check_unused_dependencies.html">check_unused_dependencies()</a></code> gains <code>exclude_dirs</code>, and no longer renders <code>tools/</code>, whose files create or delete project files when rendered.</li>
+<li>
+<code><a href="../reference/psychdsish-package.html">?psychdsish</a></code> documents the argument conventions and options.</li>
+<li>
+<code>yaml</code> is now imported, and <code>psychds</code> suggested.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="documentation-0-3-0">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-3-0"></a></h3>
 <ul><li>New documentation website at <a href="https://ianhussey.github.io/psychdsish/" class="uri">https://ianhussey.github.io/psychdsish/</a>, with the function reference grouped by task. Its URL is in DESCRIPTION.</li>
 <li>The README now covers installing from CRAN, and the “Get started” vignette is brought up to date with the current features: the optional <code>dataset_description.json</code>, multi-study projects, the RStudio New Project wizard and Addin, and <code>WARN</code> results from <code><a href="../reference/validator.html">validator()</a></code>.</li>
 </ul></div>

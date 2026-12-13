@@ -15,7 +15,7 @@ the active script or Quarto/Rmd file intact."><meta property="og:image" content=
 
     <a class="navbar-brand me-2" href="../index.html">psychdsish</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.3.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -156,14 +156,14 @@ keep <code>require_sentinel = TRUE</code> and <code>confirm = TRUE</code> for no
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Preview what would be deleted</span></span></span>
 <span class="r-in"><span><span class="fu">delete_project_skeleton</span><span class="op">(</span><span class="va">project</span>, keep_file <span class="op">=</span> <span class="va">keep</span>, dry_run <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Dry run: would delete 30 items: .gitattributes, .gitignore, CITATION.cff, LICENSE, README.md, _quarto.yml, code, data, methods, my_project.Rproj, preregistration, reports, tools/project_validator.qmd, tools/style_all_files.qmd</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Dry run: would delete 31 items: .gitattributes, .gitignore, .psychdsignore, CITATION.cff, LICENSE, README.md, _quarto.yml, code, data, methods, my_project.Rproj, preregistration, reports, tools/project_validator.qmd, tools/style_all_files.qmd</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> No files deleted. Set `dry_run = FALSE` to execute.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Delete everything except `keep`. confirm = FALSE skips the typed</span></span></span>
 <span class="r-in"><span><span class="co"># confirmation: only use it when you are sure.</span></span></span>
 <span class="r-in"><span><span class="fu">delete_project_skeleton</span><span class="op">(</span><span class="va">project</span>, keep_file <span class="op">=</span> <span class="va">keep</span>, confirm <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Deleted: .gitattributes, .gitignore, CITATION.cff, LICENSE, README.md, _quarto.yml, code, data, methods, my_project.Rproj, preregistration, reports, tools/project_validator.qmd, tools/style_all_files.qmd</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Protected file: /tmp/Rtmps5QLqT/my_project/tools/project_creator.qmd</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Deleted: .gitattributes, .gitignore, .psychdsignore, CITATION.cff, LICENSE, README.md, _quarto.yml, code, data, methods, my_project.Rproj, preregistration, reports, tools/project_validator.qmd, tools/style_all_files.qmd</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Protected file: /tmp/Rtmp3gubsi/my_project/tools/project_creator.qmd</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/list.files.html" class="external-link">list.files</a></span><span class="op">(</span><span class="va">project</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "tools/project_creator.qmd"</span>
 <span class="r-in"><span></span></span>
