@@ -1,6 +1,6 @@
 Package: psychdsish
 Title: Keep Data, R Code, and Outputs Organized and Reproducible
-Version: 0.2.3
+Version: 0.2.3.9000
 Authors@R:
     person("Ian", "Hussey", email = "ian.hussey@unibe.ch",
            role = c("aut", "cre", "cph"),
@@ -24,7 +24,8 @@ Description: Creates a standardised project skeleton for research projects
     users can create projects from the New Project wizard and validate them
     from the Addins menu. See Hussey (2026) <doi:10.5281/zenodo.21441984>
     for the archived software record.
-URL: https://github.com/ianhussey/psychdsish
+URL: https://github.com/ianhussey/psychdsish,
+    https://ianhussey.github.io/psychdsish/
 BugReports: https://github.com/ianhussey/psychdsish/issues
 License: MIT + file LICENSE
 Encoding: UTF-8
