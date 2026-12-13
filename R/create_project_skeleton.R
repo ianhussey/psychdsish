@@ -112,9 +112,12 @@
 #'     specification recommends
 #'   \item `.gitignore` - ignores R history, session data, caches, temp files,
 #'     OS-specific clutter, and large output directories
-#'   \item `code/analysis.qmd` - Quarto analysis template with metadata, setup
-#'     chunk, and `sessionInfo()` chunk
-#'   \item `code/processing.qmd` - Quarto processing template (same structure)
+#'   \item `code/analysis.qmd` - Quarto analysis template with metadata, a
+#'     setup chunk, a chunk that reads the processed data, examples of saving
+#'     plots, fitted models, and results tables to `data/outputs/`, and a
+#'     `sessionInfo()` chunk
+#'   \item `code/processing.qmd` - Quarto processing template with the same
+#'     structure, and a chunk that creates a codebook for the processed data
 #'   \item `tools/project_creator.qmd` - re-runs `create_project_skeleton()`
 #'     from within the project, with an optional (not evaluated by default)
 #'     chunk calling `delete_project_skeleton()` for testing
@@ -746,7 +749,65 @@ create_project_skeleton <- function(
     ),
     collapse = "\n"
   )
-  qmd_header <- function(title, codebook = NULL) {
+  # body of analysis.qmd: where to read data from and write outputs to. The
+  # example code is not run, so the template renders before there is data.
+  analysis_section <- paste(
+    c(
+      "# Data",
+      "",
+      "Read the processed data written by `processing.qmd`. Analyses start from the processed data, never the raw data, so that every exclusion and transformation is in one place.",
+      "",
+      "```{r}",
+      "#| label: data",
+      "#| eval: false",
+      "# change eval to true above once the processed data exist",
+      "data_processed <- read.csv(\"@@PROCESSED_REL@@/@@DATA_STEM@@_data.csv\")",
+      "```",
+      "",
+      "# Analyses",
+      "",
+      "```{r}",
+      "#| label: analyses",
+      "",
+      "# analysis code here",
+      "```",
+      "",
+      "# Saving outputs",
+      "",
+      "Save outputs into `data/outputs/`, so that results can be checked without re-running the analysis:",
+      "",
+      "- **Plots** to `@@PLOTS_REL@@/`, e.g., as `.png` or `.pdf`.",
+      "- **Fitted models** to `@@MODELS_REL@@/` as `.rds`, so they can be read back with `readRDS()` instead of being refitted.",
+      "- **Results tables** to `@@RESULTS_REL@@/` as `.csv`.",
+      "",
+      "The plots and fitted models folders are in `.gitignore`, because their contents can be large and are recreated by rendering this file.",
+      "",
+      "```{r}",
+      "#| label: save-outputs",
+      "#| eval: false",
+      "# change eval to true above once the objects below exist",
+      "",
+      "# a plot made with ggplot2",
+      "ggplot2::ggsave(\"@@PLOTS_REL@@/plot_1_descriptives.png\", plot = plot_1, width = 7, height = 5)",
+      "",
+      "# a plot made with base R",
+      "png(\"@@PLOTS_REL@@/plot_2_histogram.png\", width = 7, height = 5, units = \"in\", res = 300)",
+      "hist(data_processed$score)",
+      "dev.off()",
+      "",
+      "# a fitted model",
+      "saveRDS(fit_1, \"@@MODELS_REL@@/fit_model_1.rds\")",
+      "",
+      "# a table of results",
+      "write.csv(results_1, \"@@RESULTS_REL@@/descriptives.csv\", row.names = FALSE)",
+      "```",
+      "",
+      ""
+    ),
+    collapse = "\n"
+  )
+
+  qmd_header <- function(title, body = NULL) {
     paste0(
       yaml_header(title),
       "\n",
@@ -760,7 +821,7 @@ create_project_skeleton <- function(
       "```{r}\n",
       "# packages and setup here\n",
       "```\n\n",
-      if (is.null(codebook)) "" else codebook,
+      if (is.null(body)) "" else body,
       "# Session info\n",
       "```{r}\n",
       "sessionInfo()\n",
@@ -791,6 +852,19 @@ create_project_skeleton <- function(
       codebook,
       fixed = TRUE
     )
+    # where analysis.qmd reads data and writes its outputs, relative to its
+    # own folder
+    analysis <- analysis_section
+    analysis_tokens <- c(
+      "@@PROCESSED_REL@@" = rel_path(code_dir, P("data/processed", s)),
+      "@@PLOTS_REL@@" = rel_path(code_dir, P("data/outputs/plots", s)),
+      "@@MODELS_REL@@" = rel_path(code_dir, P("data/outputs/fitted_models", s)),
+      "@@RESULTS_REL@@" = rel_path(code_dir, P("data/outputs/results", s)),
+      "@@DATA_STEM@@" = paste0(if (multi) paste0("study-", sub("^study_", "", s), "_"), "stage-processed")
+    )
+    for (tok in names(analysis_tokens)) {
+      analysis <- gsub(tok, analysis_tokens[[tok]], analysis, fixed = TRUE)
+    }
     for (f in c("processing", "analysis")) {
       rel <- paste0(code_dir, "/", f, ".qmd")
       qmd_files <- c(qmd_files, rel)
@@ -798,7 +872,7 @@ create_project_skeleton <- function(
         join(project_root, rel),
         qmd_header(
           paste0(prefix, f),
-          codebook = if (f == "processing") codebook
+          body = if (f == "processing") codebook else analysis
         )
       )
     }

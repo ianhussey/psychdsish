@@ -155,9 +155,12 @@ not check (code, documents, codebooks, outputs), as the psych-DS
 specification recommends
 \item \code{.gitignore} - ignores R history, session data, caches, temp files,
 OS-specific clutter, and large output directories
-\item \code{code/analysis.qmd} - Quarto analysis template with metadata, setup
-chunk, and \code{sessionInfo()} chunk
-\item \code{code/processing.qmd} - Quarto processing template (same structure)
+\item \code{code/analysis.qmd} - Quarto analysis template with metadata, a
+setup chunk, a chunk that reads the processed data, examples of saving
+plots, fitted models, and results tables to \verb{data/outputs/}, and a
+\code{sessionInfo()} chunk
+\item \code{code/processing.qmd} - Quarto processing template with the same
+structure, and a chunk that creates a codebook for the processed data
 \item \code{tools/project_creator.qmd} - re-runs \code{create_project_skeleton()}
 from within the project, with an optional (not evaluated by default)
 chunk calling \code{delete_project_skeleton()} for testing
