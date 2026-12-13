@@ -16,9 +16,9 @@
 #' be checked from a terminal with `md5sum -c raw_data_checksums.md5` (on
 #' macOS, `md5sum` is available through Homebrew's coreutils).
 #'
-#' @param project_root Character scalar. Path to the project root. Defaults
-#'   to `"."`, the working directory, which is the project root when an
-#'   RStudio project is open.
+#' @param project_root Character scalar. Path to the project root, e.g.,
+#'   `"."` from the console when the project is open in RStudio. There is no
+#'   default, because a file is written there.
 #' @param update Logical. If `TRUE`, files whose contents have changed and
 #'   files that no longer exist are re-recorded or removed from the
 #'   checksums. Use this only when a change to the raw data is intended, e.g.,
@@ -58,10 +58,10 @@
 #'
 #' @seealso [validator()]
 #' @export
-lock_raw_data <- function(project_root = ".", update = FALSE, quiet = FALSE) {
-  if (!dir.exists(project_root)) {
-    stop("Directory not found: ", project_root, call. = FALSE)
-  }
+lock_raw_data <- function(project_root, update = FALSE, quiet = FALSE) {
+  check_dir(project_root)
+  check_flag(update, "update")
+  check_flag(quiet, "quiet")
   current <- raw_data_checksums(project_root)
   manifest_path <- file.path(project_root, checksum_file)
   recorded <- read_checksums(manifest_path)

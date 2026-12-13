@@ -22,6 +22,7 @@
 #' @keywords internal
 #' @export
 validator_addin <- function(project_root = NULL, viewer = TRUE) {
+  check_flag(viewer, "viewer")
   in_rstudio <- requireNamespace("rstudioapi", quietly = TRUE) &&
     rstudioapi::isAvailable()
 

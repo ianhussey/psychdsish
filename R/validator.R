@@ -1,4 +1,4 @@
-#' Validate a project directory structure against psych-ds-ish requirements
+#' Check that a project follows the psych-DS-ish conventions
 #'
 #' This function checks whether a project directory follows a defined set
 #' of structural and file-placement rules. The layout is loosely inspired by the
@@ -9,7 +9,9 @@
 #' its absence is a warning rather than a failure.
 #'
 #' @param project_root Character scalar. Path to the project root directory.
-#'   Defaults to `"../"`. The path is normalized internally.
+#'   Defaults to `"."`, the working directory, which is the project root when
+#'   the project is open in RStudio; from `tools/project_validator.qmd`, use
+#'   `"../"`.
 #' @param exclude_dirs Character vector of directory names whose contents are
 #'   ignored, in addition to all hidden directories (those whose name starts
 #'   with a dot, e.g., `.git/` and `.Rproj.user/`). Defaults to the
@@ -150,11 +152,18 @@
 #'
 #' @export
 validator <- function(
-  project_root = "../",
-  exclude_dirs = c("renv", "packrat", "_site", "_book", "_freeze", "node_modules"),
+  project_root = ".",
+  exclude_dirs = default_exclude_dirs,
   strict = FALSE,
   psychds = FALSE
 ) {
+  check_dir(project_root)
+  check_flag(strict, "strict")
+  check_flag(psychds, "psychds")
+  if (!is.character(exclude_dirs)) {
+    stop("`exclude_dirs` must be a character vector.", call. = FALSE)
+  }
+
   # --- Configuration ---
   project_root <- fs::path_abs(project_root)
   all_paths <- fs::dir_ls(

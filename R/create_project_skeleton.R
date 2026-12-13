@@ -1,4 +1,4 @@
-#' Create an opinionated project directory skeleton following psych-ds-ish standard
+#' Create a psych-DS-ish project skeleton
 #'
 #' This function creates a standardised-ish directory and file structure for a
 #' research project. The layout is loosely inspired by the
@@ -202,6 +202,12 @@ create_project_skeleton <- function(
     stop("`studies` must be a single whole number of 1 or more.", call. = FALSE)
   }
   layout <- match.arg(layout)
+  if (!is.character(project_root) || length(project_root) != 1 || is.na(project_root) || !nzchar(project_root)) {
+    stop("`project_root` must be a single path to a directory.", call. = FALSE)
+  }
+  for (flag in c("overwrite", "rproj", "quarto_yml", "git", "quiet")) {
+    check_flag(get(flag), flag)
+  }
   if (!is.null(title) && (!is.character(title) || length(title) != 1 || is.na(title) || !nzchar(trimws(title)))) {
     stop("`title` must be a single non-empty string, or NULL.", call. = FALSE)
   }
@@ -955,7 +961,7 @@ create_project_skeleton <- function(
     "",
     "library(psychdsish)",
     "",
-    'style_all_files(root = "../")',
+    'style_all_files(project_root = "../")',
     "",
     "```",
     sep = "\n"
@@ -982,7 +988,7 @@ create_project_skeleton <- function(
   #   "library(knitr)",
   #   "library(kableExtra)",
   #   "",
-  #   "res <- check_unused_dependencies(root = '../')",
+  #   "res <- check_unused_dependencies(project_root = '../')",
   #   "",
   #   "res |>",
   #   "  kable() |>",
@@ -1018,7 +1024,7 @@ create_project_skeleton <- function(
   #   "library(knitr)",
   #   "library(kableExtra)",
   #   "",
-  #   "res <- check_unused_objects(root = '../')",
+  #   "res <- check_unused_objects(project_root = '../')",
   #   "",
   #   "res |>",
   #   "  kable() |>",

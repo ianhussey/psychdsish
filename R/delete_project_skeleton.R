@@ -101,6 +101,9 @@ delete_project_skeleton <- function(
   large_n_warn = 10000,
   keep_file = NULL
 ) {
+  for (flag in c("require_sentinel", "confirm", "dry_run")) {
+    check_flag(get(flag), flag)
+  }
   # ---------- helpers ----------
   # forward slashes on every platform, so that the path comparisons below
   # also work on Windows

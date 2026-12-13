@@ -2,18 +2,20 @@
 % Please edit documentation in R/validator.R
 \name{validator}
 \alias{validator}
-\title{Validate a project directory structure against psych-ds-ish requirements}
+\title{Check that a project follows the psych-DS-ish conventions}
 \usage{
 validator(
-  project_root = "../",
-  exclude_dirs = c("renv", "packrat", "_site", "_book", "_freeze", "node_modules"),
+  project_root = ".",
+  exclude_dirs = default_exclude_dirs,
   strict = FALSE,
   psychds = FALSE
 )
 }
 \arguments{
 \item{project_root}{Character scalar. Path to the project root directory.
-Defaults to \code{"../"}. The path is normalized internally.}
+Defaults to \code{"."}, the working directory, which is the project root when
+the project is open in RStudio; from \code{tools/project_validator.qmd}, use
+\code{"../"}.}
 
 \item{exclude_dirs}{Character vector of directory names whose contents are
 ignored, in addition to all hidden directories (those whose name starts

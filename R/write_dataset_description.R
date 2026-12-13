@@ -94,8 +94,14 @@ write_dataset_description <- function(
   use_citation = TRUE,
   quiet = FALSE
 ) {
-  if (!dir.exists(project_root)) {
-    stop("Directory not found: ", project_root)
+  check_dir(project_root)
+  check_flag(use_citation, "use_citation")
+  check_flag(quiet, "quiet")
+  for (arg in c("name", "description")) {
+    value <- get(arg)
+    if (!is.null(value) && (!is.character(value) || length(value) != 1 || is.na(value))) {
+      stop("`", arg, "` must be a single string, or NULL.", call. = FALSE)
+    }
   }
   placeholder <- "TO BE COMPLETED MANUALLY"
   json_path <- file.path(project_root, "dataset_description.json")

@@ -2,7 +2,7 @@
 % Please edit documentation in R/create_project_skeleton.R
 \name{create_project_skeleton}
 \alias{create_project_skeleton}
-\title{Create an opinionated project directory skeleton following psych-ds-ish standard}
+\title{Create a psych-DS-ish project skeleton}
 \usage{
 create_project_skeleton(
   project_root,

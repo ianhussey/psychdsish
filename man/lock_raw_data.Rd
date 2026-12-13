@@ -4,12 +4,12 @@
 \alias{lock_raw_data}
 \title{Record checksums of the raw data, so that changes to them can be detected}
 \usage{
-lock_raw_data(project_root = ".", update = FALSE, quiet = FALSE)
+lock_raw_data(project_root, update = FALSE, quiet = FALSE)
 }
 \arguments{
-\item{project_root}{Character scalar. Path to the project root. Defaults
-to \code{"."}, the working directory, which is the project root when an
-RStudio project is open.}
+\item{project_root}{Character scalar. Path to the project root, e.g.,
+\code{"."} from the console when the project is open in RStudio. There is no
+default, because a file is written there.}
 
 \item{update}{Logical. If \code{TRUE}, files whose contents have changed and
 files that no longer exist are re-recorded or removed from the
