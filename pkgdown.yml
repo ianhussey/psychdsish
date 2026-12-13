@@ -1,0 +1,9 @@
+pandoc: 3.8.3
+pkgdown: 2.2.1
+pkgdown_sha: ~
+articles:
+  psychdsish: psychdsish.html
+last_built: 2026-12-13T15:39Z
+urls:
+  reference: https://ianhussey.github.io/psychdsish/reference
+  article: https://ianhussey.github.io/psychdsish/articles
