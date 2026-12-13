@@ -1,6 +1,6 @@
 Package: psychdsish
 Title: Keep Data, R Code, and Outputs Organized and Reproducible
-Version: 0.2.3.9000
+Version: 0.3.0
 Authors@R:
     person("Ian", "Hussey", email = "ian.hussey@unibe.ch",
            role = c("aut", "cre", "cph"),
@@ -19,8 +19,10 @@ Description: Creates a standardised project skeleton for research projects
     a '.gitignore' with sensible defaults, and a 'Quarto' project file that
     renders the code in order. A validator function reports whether a
     project follows the conventions, including whether raw data have
-    changed since they were first committed to 'Git' and whether rendered
-    reports are up to date, and, where it does not, how to fix it. 'RStudio'
+    changed since they were first committed to 'Git' or their checksums
+    were recorded, whether rendered reports are up to date, and whether
+    data files may contain personal data, and, where it does not, how to
+    fix it. 'RStudio'
     users can create projects from the New Project wizard and validate them
     from the Addins menu. See Hussey (2026) <doi:10.5281/zenodo.21441984>
     for the archived software record.
