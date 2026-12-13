@@ -154,13 +154,27 @@ github_repository_name/
 
 ## Creating a new project
 
-**GUI option in RStudio:** after installing psychdsish, restart RStudio, then go to *File > New Project > New Directory > psych-DS-ish Project*. Enter a directory name, choose whether to create a `_quarto.yml` (on by default), set the number of studies and the multi-study layout if there is more than one study, and click *Create Project*. RStudio creates the skeleton below, opens it as a project, and opens `README.md`, `code/processing.qmd`, and `code/analysis.qmd`.
+**GUI option in RStudio:** after installing psychdsish, restart RStudio, then go to *File > New Project > New Directory > psych-DS-ish Project*. Enter a directory name, choose whether to create a `_quarto.yml` (on by default), set the number of studies and the multi-study layout if there is more than one study, optionally enter the title and authors, choose a licence, choose whether to create a Git repository, and click *Create Project*. RStudio creates the skeleton below, opens it as a project, and opens `README.md`, `code/processing.qmd`, and `code/analysis.qmd`.
 
 **CLI option in RStudio, Positron, or any other editor:** Run this from the R console, then open the folder:
 
 ``` r
 psychdsish::create_project_skeleton(project_root = "~/git/my_project")
 ```
+
+Fill in the title, authors, and licence instead of leaving placeholders, and make the project a Git repository with its files committed:
+
+``` r
+psychdsish::create_project_skeleton(
+  project_root = "~/git/my_project",
+  title = "Stroop replication",
+  authors = person("Ian", "Hussey", comment = c(ORCID = "0000-0001-8906-7559")),
+  license = "CC-BY-4.0", # or "CC0-1.0" or "MIT"
+  git = TRUE
+)
+```
+
+`authors` can also be plain names, e.g., `c("Ian Hussey", "Jane Doe")`. To set your name once for every new project, add `options(psychdsish.authors = person("Ian", "Hussey"))` to your `.Rprofile`.
 
 ## Validating a project
 
@@ -172,7 +186,14 @@ psychdsish::create_project_skeleton(project_root = "~/git/my_project")
 psychdsish::validator(".")
 ```
 
-Alternatively, render `tools/project_validator.qmd` for an HTML report, or use `validator(".", strict = TRUE)` to throw an error on any failure, e.g., in a GitHub Actions workflow.
+Alternatively, render `tools/project_validator.qmd` for an HTML report, or use `validator(".", strict = TRUE)` to throw an error on any failure, e.g., in a GitHub Actions workflow. `validator(".", psychds = TRUE)` also runs the official psych-DS validator, if the [psychds](https://CRAN.R-project.org/package=psychds) package and Node.js are installed.
+
+## Protecting raw data
+
+Raw data should never be changed after they are collected: all changes belong in code. `validator()` checks this in two ways:
+
+- **Git:** if the project is a Git repository, files in `data/raw/` must be unchanged since they were first committed. `create_project_skeleton(git = TRUE)` sets this up from the start.
+- **Checksums:** without Git, e.g., for projects shared on OSF, run `psychdsish::lock_raw_data(".")` once the raw data are in place, and again whenever you add raw data. It records a checksum of each raw data file in `raw_data_checksums.md5`, and `validator()` then reports any file that has changed or gone missing.
 
 ## Skeleton project structure created by `create_project_skeleton()`
 
@@ -182,14 +203,15 @@ This is the skeleton that  `create_project_skeleton()` creates:
 github_repository_name/
 ├── .gitattributes  # ignores .html files to help github detect R repos
 ├── .gitignore  # includes reasonable defaults
+├── .psychdsignore  # files the psych-DS validator should not check
 ├── _quarto.yml  # renders code/processing.qmd then code/analysis.qmd via `quarto render` (skip with `quarto_yml = FALSE`)
 ├── CITATION.cff  # citation metadata template: gives a 'Cite this repository' button on GitHub
 ├── github_repository_name.Rproj  # RStudio project file, named after the project folder (skip with `rproj = FALSE`)
 ├── LICENSE  # CC BY 4.0
 ├── README.md  # including overview, structure, reproduciblity instructions, license, suggested citation
 ├── code/
-│   ├── analysis.qmd  # template created
-│   └── processing.qmd  # template created
+│   ├── analysis.qmd  # template: reads the processed data, saves plots, models, and results
+│   └── processing.qmd  # template: includes a chunk that creates the codebook
 ├── data/
 │   ├── outputs/
 │   │   ├── fitted_models/
@@ -263,6 +285,8 @@ github_repository_name/
 └── tools/
 ```
 
+psych-DS expects a single `data/` folder at the project root, so only `layout = "by_type"` can be fully psych-DS compliant.
+
 In both layouts, the root-level files (README, LICENSE, `CITATION.cff`, `.gitignore`, `_quarto.yml`, `.Rproj`) are shared, and `_quarto.yml` renders each study's processing and analysis files in turn. To add a study later, increase `studies` in `tools/project_creator.qmd` and render it, then add the new files to `_quarto.yml`. `validator()` detects the layout automatically. Analyses that combine studies can go in a root-level `code/` folder (by study) or in `code/` outside the study subfolders (by type).
 
 ## Codebooks and psych-DS metadata
@@ -284,7 +308,7 @@ psychdsish::write_dataset_description(
 )
 ```
 
-  `processing.qmd` includes this call in a chunk that is not run by default. Note that psychdsish does not check psych-DS compliance itself: use the [psych-DS validator](https://psych-ds.github.io/validator/) for that.
+  `processing.qmd` includes this call in a chunk that is not run by default. The result is what psych-DS requires: `variableMeasured` lists exactly the columns of the `*_data.csv` files (columns without a codebook are added with a placeholder description, and reported), and the recommended `author`, `license`, `url`, `identifier`, and `keywords` fields are filled in from `CITATION.cff` and `LICENSE`, so they too are only written once. To check the result against the standard itself, use `validator(".", psychds = TRUE)` or the [psych-DS validator](https://psych-ds.github.io/validator/).
 
 ## Validation rules checked by `validator()`
 
@@ -297,19 +321,34 @@ A project is **psych-DS(ish)-compliant** if it follows all of the following rule
 | **.qmd**, **.Rmd**, **.R** | In `code/` or `tools/` | Anywhere else |
 | **.csv**, **.xlsx**, **.tsv**, **.dta**, **.sav**, **.feather**, **.rds** | In `data/` | Anywhere else (including `code/`) |
 | **.pdf**                  | In `data/outputs/`, `data/raw/`, `reports/`,  `preregistration/`, or `methods/` | Anywhere else |
-| **.png**                  | In `data/outputs/plots/` or `data/raw/` | Anywhere else |
+| **.png**                  | In `data/outputs/plots/`, `data/raw/`, or `methods/` (e.g., stimuli) | Anywhere else |
+| **Other images** (`.jpg`, `.svg`, `.tiff`, etc.) | As `.png` | Anywhere else |
+| **Other data formats** (`.parquet`, `.xls`, `.RData`, etc.) | In `data/` | Anywhere else |
+| **Code in other languages** (`.py`, `.ipynb`, `.sps`, `.do`, etc.) | In `code/` or `tools/` | Anywhere else |
+| **Presentations** (`.pptx`, `.key`) | In `reports/` or `methods/` | Anywhere else |
 | **.docx**                 | In `reports/`, `methods/`, `preregistration/`, `data/outputs/results/`, or `data/raw/` | Anywhere else |
 | **.html**                 | In `code/` or `methods/` | Anywhere else |
 | **Data-like files under `code/`** | None | Any `.csv`, `.xlsx`, `.tsv`, `.sav`, `.dta`, `.feather`, `.rds` |
 | **.gitignore**            | Present and configured to ignore R session files, caches, large binaries | Absent |
 | **Filenames**             | No spaces | Any filename containing spaces |
 | **Raw data** (requires git) | Unchanged since first committed; adding new raw files is fine | Modifying or deleting committed files in `data/raw/`, including uncommitted changes |
+| **Raw data** (with `lock_raw_data()`) | Matching the checksums in `raw_data_checksums.md5` | Modified or missing raw data files |
+| **_quarto.yml**           | Lists every `.qmd` in `code/`, and only files that exist | A `.qmd` in `code/` that rendering the project would skip; a listed file that does not exist |
 | **Rendered .html**        | Newer than its `.qmd` | A `.qmd` changed since its `.html` was last rendered |
 | **README.md**             | Customised | Still contains the template placeholders from `create_project_skeleton()` |
 | **R code** (`.R` files and `.qmd`/`.Rmd` code chunks) | Relative paths, e.g., `../data/raw/` | `setwd()` calls; absolute paths, e.g., `"~/"`, `"/Users/"`, `"C:/"` |
 | **Codebooks**            | Every data file under `data/` is documented: a codebook named after it (e.g., `study-1_stage-processed_data.csv` -> `study-1_stage-processed_codebook.csv`), a psych-DS sidecar `.json`, or its columns listed in `dataset_description.json`, with no "TO BE COMPLETED MANUALLY" placeholders left | Data files without a codebook; placeholders left in a codebook |
 
-Three further checks are reported as `WARN` rather than `FAIL`, because they concern psych-DS compliance rather than the project being broken: data file names that do not follow the psych-DS `key-value` convention (leniently for raw data, which often cannot be renamed), data files described only by a `.csv`/`.xlsx` codebook rather than in `dataset_description.json`, and codebooks or `.json` files that cannot be matched to the data file they describe. Warnings do not affect `validator(strict = TRUE)`.
+Further checks are reported as `WARN` rather than `FAIL`, because they are worth acting on but do not mean the project is broken:
+
+- **psych-DS compliance:** data file names that do not follow the psych-DS `key-value` convention (leniently for raw data, which often cannot be renamed); data files described only by a `.csv`/`.xlsx` codebook rather than in `dataset_description.json`; codebooks or `.json` files that cannot be matched to the data file they describe; and a `dataset_description.json` that lacks a required field or whose `variableMeasured` does not match the columns of the `*_data.csv` files.
+- **Privacy:** data columns whose names suggest personal data, e.g., the `IPAddress`, `LocationLatitude`, and `RecipientEmail` columns that Qualtrics exports by default, names, email addresses, or Prolific IDs.
+- **Large files:** files over 50 MB that git does not ignore. GitHub warns about these and rejects files over 100 MB.
+- **Rendering order:** a `_quarto.yml` with no `render:` list (Quarto then renders files alphabetically, so `analysis.qmd` before `processing.qmd`), or one that lists an analysis file before its processing file.
+- **Raw data checksums:** raw data files added since `lock_raw_data()` was last run.
+- **Stray files:** files at the project root other than the project's own (README, licence, `.md` files, configuration files, etc.).
+
+Warnings do not affect `validator(strict = TRUE)`.
 
 Checks that cannot be run (e.g., the raw data check in a project that is not a git repository) are reported as `SKIP`. Use `validator(strict = TRUE)` to throw an error if any check fails, e.g., to fail a GitHub Actions job.
 

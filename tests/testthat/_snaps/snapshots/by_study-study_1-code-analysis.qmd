@@ -38,6 +38,55 @@ options(scipen = 999)
 # packages and setup here
 ```
 
+# Data
+
+Read the processed data written by `processing.qmd`. Analyses start from the processed data, never the raw data, so that every exclusion and transformation is in one place.
+
+```{r}
+#| label: data
+#| eval: false
+# change eval to true above once the processed data exist
+data_processed <- read.csv("../data/processed/study-1_stage-processed_data.csv")
+```
+
+# Analyses
+
+```{r}
+#| label: analyses
+
+# analysis code here
+```
+
+# Saving outputs
+
+Save outputs into `data/outputs/`, so that results can be checked without re-running the analysis:
+
+- **Plots** to `../data/outputs/plots/`, e.g., as `.png` or `.pdf`.
+- **Fitted models** to `../data/outputs/fitted_models/` as `.rds`, so they can be read back with `readRDS()` instead of being refitted.
+- **Results tables** to `../data/outputs/results/` as `.csv`.
+
+The plots and fitted models folders are in `.gitignore`, because their contents can be large and are recreated by rendering this file.
+
+```{r}
+#| label: save-outputs
+#| eval: false
+# change eval to true above once the objects below exist
+
+# a plot made with ggplot2
+ggplot2::ggsave("../data/outputs/plots/plot_1_descriptives.png", plot = plot_1, width = 7, height = 5)
+
+# a plot made with base R
+png("../data/outputs/plots/plot_2_histogram.png", width = 7, height = 5, units = "in", res = 300)
+hist(data_processed$score)
+dev.off()
+
+# a fitted model
+saveRDS(fit_1, "../data/outputs/fitted_models/fit_model_1.rds")
+
+# a table of results
+write.csv(results_1, "../data/outputs/results/descriptives.csv", row.names = FALSE)
+```
+
 # Session info
 ```{r}
 sessionInfo()

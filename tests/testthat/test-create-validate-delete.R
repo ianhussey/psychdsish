@@ -73,8 +73,9 @@ test_that("a fresh skeleton fails only the README placeholder check", {
     failed_tests(res),
     "README has been customised (no template placeholders)"
   )
-  # not a git repository, nothing rendered, and no data files yet
-  expect_equal(summary(res)$n_skip, 6L)
+  # not a git repository (nor raw data checksums), nothing rendered, and no
+  # data files yet
+  expect_equal(summary(res)$n_skip, 7L)
   expect_equal(summary(res)$n_warn, 0L)
 
   customise_readme(root)
@@ -476,6 +477,11 @@ test_that("multi-study by_study skeleton is created and validated", {
   customise_readme(root)
   dir.create(file.path(root, "code"))
   writeLines("x <- 1", file.path(root, "code", "combined.qmd"))
+  # ... once it is added to the render list
+  expect_true("Every .qmd in code/ is listed in _quarto.yml" %in% failed_tests(validator(project_root = root)))
+  yml <- readLines(file.path(root, "_quarto.yml"))
+  last <- max(grep("^    - ", yml))
+  writeLines(append(yml, "    - code/combined.qmd", after = last), file.path(root, "_quarto.yml"))
   expect_true(summary(validator(project_root = root))$passed)
   writeLines("a", file.path(root, "study_1", "code", "oops.csv"))
   expect_true("No data files stored under study_*/code or code" %in% failed_tests(validator(project_root = root)))
@@ -592,5 +598,185 @@ test_that("validator ignores hidden and tool-generated directories (#4)", {
   expect_false(
     "All .csv files reside in data" %in%
       failed_tests(validator(project_root = root, exclude_dirs = "scratch"))
+  )
+})
+
+test_that("title, authors, and license replace the placeholders", {
+  root <- file.path(tempdir(), paste0("psychdsish_meta_", sample.int(1e6, 1)))
+  on.exit(unlink(root, recursive = TRUE, force = TRUE), add = TRUE)
+  create_project_skeleton(
+    root,
+    title = "Stroop \"replication\"",
+    authors = c(
+      person("Ian", "Hussey", comment = c(ORCID = "0000-0001-8906-7559")),
+      person("Jane", "Doe")
+    ),
+    license = "MIT",
+    quiet = TRUE
+  )
+
+  cff <- yaml::read_yaml(file.path(root, "CITATION.cff"))
+  expect_equal(cff$title, "Stroop \"replication\"")
+  expect_equal(cff$authors[[1]]$`family-names`, "Hussey")
+  expect_equal(cff$authors[[1]]$orcid, "https://orcid.org/0000-0001-8906-7559")
+  expect_equal(cff$authors[[2]]$`given-names`, "Jane")
+  expect_null(cff$authors[[2]]$orcid)
+  expect_equal(cff$license, "MIT")
+
+  expect_match(readLines(file.path(root, "LICENSE"))[1], "MIT License")
+  expect_match(paste(readLines(file.path(root, "LICENSE")), collapse = "\n"), "Ian Hussey, Jane Doe")
+  readme <- readLines(file.path(root, "README.md"))
+  expect_equal(readme[1], "# Stroop \"replication\"")
+  expect_true(any(grepl("^Hussey, I\\., & Doe, J\\. \\([0-9]{4}\\)\\. Stroop", readme)))
+  expect_true("MIT (see `LICENSE`)." %in% readme)
+  processing <- readLines(file.path(root, "code", "processing.qmd"))
+  expect_true("author: \"Ian Hussey, Jane Doe\"" %in% processing)
+  expect_true("  name = \"Stroop \\\"replication\\\"\"," %in% processing)
+
+  # the README placeholders that remain are still reported
+  res <- validator(project_root = root)
+  expect_match(
+    res$`Details / Guidance`[res$Test == "README has been customised (no template placeholders)"],
+    "Add aims",
+    fixed = TRUE
+  )
+
+  # metadata flows on into dataset_description.json
+  write.csv(data.frame(variable = "id", description = "Id", units = "none", coding = "none"),
+    file.path(root, "data", "processed", "stage-processed_codebook.csv"), row.names = FALSE)
+  write_dataset_description(root, quiet = TRUE)
+  json <- jsonlite::read_json(file.path(root, "dataset_description.json"))
+  expect_equal(json$name, "Stroop \"replication\"")
+  expect_equal(json$license, "https://opensource.org/licenses/MIT")
+  expect_equal(json$author[[2]]$familyName, "Doe")
+})
+
+test_that("authors can be plain names or come from an option, and bad input is refused", {
+  root <- file.path(tempdir(), paste0("psychdsish_meta2_", sample.int(1e6, 1)))
+  on.exit(unlink(root, recursive = TRUE, force = TRUE), add = TRUE)
+  withr_opts <- options(psychdsish.authors = c("Ada Lovelace", "Plato"), psychdsish.license = "CC0-1.0")
+  on.exit(options(withr_opts), add = TRUE)
+  create_project_skeleton(root, quiet = TRUE)
+  cff <- yaml::read_yaml(file.path(root, "CITATION.cff"))
+  expect_equal(cff$authors[[1]]$`given-names`, "Ada")
+  expect_equal(cff$authors[[2]]$`family-names`, "Plato")
+  expect_equal(cff$license, "CC0-1.0")
+  expect_match(readLines(file.path(root, "LICENSE"))[1], "CC0")
+
+  expect_error(create_project_skeleton(root, license = "GPL-3.0"), "`license` must be one of")
+  expect_error(create_project_skeleton(root, title = c("a", "b")), "`title`")
+  expect_error(create_project_skeleton(root, authors = 1), "`authors`")
+})
+
+test_that("the New Project wizard passes title, authors, and licence on", {
+  root <- file.path(tempdir(), paste0("psychdsish_wizard_meta_", sample.int(1e6, 1)))
+  on.exit(unlink(root, recursive = TRUE, force = TRUE), add = TRUE)
+  create_psychdsish_project(root, title = " My study ", authors = "Ian Hussey, Jane Doe", license = "CC0-1.0")
+  cff <- yaml::read_yaml(file.path(root, "CITATION.cff"))
+  expect_equal(cff$title, "My study")
+  expect_length(cff$authors, 2)
+  expect_equal(cff$license, "CC0-1.0")
+})
+
+test_that("validator checks that _quarto.yml renders every .qmd in code/, in order", {
+  root <- make_skeleton()
+  on.exit(unlink(root, recursive = TRUE, force = TRUE), add = TRUE)
+  test <- "Every .qmd in code/ is listed in _quarto.yml"
+  order_test <- "_quarto.yml renders processing before analysis"
+  status <- function(res, t) as.character(res$Status[res$Test == t])
+
+  res <- validator(project_root = root)
+  expect_equal(status(res, test), "PASS")
+  expect_equal(status(res, order_test), "PASS")
+
+  # a new file that was not added to the render list
+  writeLines("# extra", file.path(root, "code", "processing_part_2.qmd"))
+  # files starting with "_" are never rendered by Quarto
+  writeLines("# helper", file.path(root, "code", "_helpers.qmd"))
+  res <- validator(project_root = root)
+  expect_equal(status(res, test), "FAIL")
+  expect_match(res$`Details / Guidance`[res$Test == test], "code/processing_part_2.qmd", fixed = TRUE)
+  expect_no_match(res$`Details / Guidance`[res$Test == test], "_helpers", fixed = TRUE)
+
+  # globs count, and a listed file that does not exist fails
+  yml <- file.path(root, "_quarto.yml")
+  writeLines(
+    c("project:", "  render:", "    - code/analysis.qmd", "    - code/processing*.qmd", "    - code/missing.qmd"),
+    yml
+  )
+  res <- validator(project_root = root)
+  expect_equal(status(res, test), "FAIL")
+  expect_match(res$`Details / Guidance`[res$Test == test], "code/missing.qmd", fixed = TRUE)
+  expect_no_match(res$`Details / Guidance`[res$Test == test], "Not rendered", fixed = TRUE)
+
+  # analysis listed before processing
+  writeLines(
+    c("project:", "  render:", "    - code/analysis.qmd", "    - code/processing.qmd", "    - code/processing_part_2.qmd"),
+    yml
+  )
+  res <- validator(project_root = root)
+  expect_equal(status(res, test), "PASS")
+  expect_equal(status(res, order_test), "WARN")
+
+  # no render list: everything renders, alphabetically
+  writeLines(c("project:", "  type: default"), yml)
+  expect_equal(status(validator(project_root = root), test), "WARN")
+
+  # no _quarto.yml
+  file.remove(yml)
+  expect_equal(status(validator(project_root = root), test), "SKIP")
+})
+
+test_that("the _quarto.yml check follows multi-study layouts", {
+  for (layout in c("by_study", "by_type")) {
+    root <- file.path(tempdir(), paste0("psychdsish_qyml_", layout, sample.int(1e6, 1)))
+    create_project_skeleton(root, studies = 2, layout = layout, quiet = TRUE)
+    res <- validator(project_root = root)
+    expect_equal(as.character(res$Status[res$Test == "Every .qmd in code/ is listed in _quarto.yml"]), "PASS")
+    expect_equal(as.character(res$Status[res$Test == "_quarto.yml renders processing before analysis"]), "PASS")
+    unlink(root, recursive = TRUE, force = TRUE)
+  }
+})
+
+test_that("validator checks further file types and files at the project root", {
+  root <- make_skeleton()
+  on.exit(unlink(root, recursive = TRUE, force = TRUE), add = TRUE)
+  customise_readme(root)
+  touch <- function(...) writeLines("x", file.path(root, ...))
+
+  # nothing to report when there are no such files
+  res <- validator(project_root = root)
+  expect_false(any(grepl("^All image files", res$Test)))
+  expect_equal(as.character(res$Status[res$Test == "No unrecognised files at the project root"]), "PASS")
+
+  # allowed places
+  touch("methods", "stimulus_1.jpg")
+  touch("data", "outputs", "plots", "figure_1.svg")
+  touch("code", "simulation.py")
+  touch("reports", "talk.pptx")
+  touch("data", "raw", "old_format.sav")
+  touch("methods", "stimulus_2.png")
+  touch("CHANGES.md")
+  touch(".Rprofile")
+  res <- validator(project_root = root)
+  expect_length(failed_tests(res), 0)
+  expect_true("All image files (.jpg, .jpeg, .svg, .tif, .tiff, .gif, .bmp, .webp) reside in data/outputs/plots, data/raw, methods" %in% res$Test)
+
+  # misplaced
+  touch("reports", "figure_2.jpg")
+  touch("tools", "analysis.ipynb")
+  touch("data", "raw", "slides.key")
+  touch("notes.txt")
+  touch("results.xls")
+  res <- validator(project_root = root)
+  failed <- failed_tests(res)
+  expect_true(any(grepl("^All image files", failed)))
+  expect_false(any(grepl("^All code files", failed)))
+  expect_true(any(grepl("^All presentation files", failed)))
+  expect_true(any(grepl("^All data files", failed)))
+  expect_match(
+    res$`Details / Guidance`[res$Test == "No unrecognised files at the project root"],
+    "notes.txt; results.xls",
+    fixed = TRUE
   )
 })

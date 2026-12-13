@@ -54,6 +54,20 @@ There is no default `project_root`, so files are only written where you say.
 From the `tools/project_creator.qmd` file that the skeleton creates, use
 `project_root = "../"` to write to the project root one level up.
 
+The title, authors, and licence can be filled in from the start, instead of
+leaving placeholders in the README, `CITATION.cff`, and the `.qmd` files, and
+`git = TRUE` makes the project a Git repository with its files committed:
+
+```{r, eval = FALSE}
+create_project_skeleton(
+  project_root = "~/git/my_project",
+  title = "Stroop replication",
+  authors = c("Ian Hussey", "Jane Doe"),
+  license = "CC0-1.0",
+  git = TRUE
+)
+```
+
 Here is a complete, self-contained round-trip inside a temporary directory:
 
 ```{r}
@@ -122,8 +136,9 @@ data file names that do not follow the psych-DS `key-value` convention. `SKIP`
 means the check could not be run.
 
 A freshly created skeleton fails only one test, as a reminder to replace the
-template text in its `README.md`. Several are skipped: the raw data check,
-because the project is not yet a git repository; the rendered `.html` check,
+template text in its `README.md`. Several are skipped: the raw data checks,
+because the project is not yet a git repository and has no recorded raw data
+checksums; the rendered `.html` check,
 because nothing has been rendered; and the codebook and data file name checks,
 because there are no data yet:
 
@@ -136,9 +151,18 @@ The rules cover, among other things, which directories must exist, where each
 file type is allowed to live (for example, data files under `data/`, scripts
 under `code/` or `tools/`), that filenames contain no spaces, that raw data have
 not changed since they were first committed to git, that rendered `.html` files
-are up to date, that code contains no `setwd()` calls or absolute paths, and
-that every data file has a completed codebook. See `?validator` for the full
-set of rules.
+are up to date, that code contains no `setwd()` calls or absolute paths, that
+`_quarto.yml` renders every `.qmd` in `code/`, and that every data file has a
+completed codebook. Warnings flag data columns that may identify participants
+(e.g., the IP addresses that Qualtrics exports by default) and files too large
+for GitHub. See `?validator` for the full set of rules.
+
+Without git, `lock_raw_data()` records checksums of the raw data, and
+`validator()` then reports any raw data file that has changed:
+
+```{r, eval = FALSE}
+lock_raw_data(project_root = ".")
+```
 
 To fail a continuous integration job (e.g., GitHub Actions) when any check
 fails, use `validator(strict = TRUE)`.
@@ -158,8 +182,12 @@ write_dataset_description(
 )
 ```
 
-psychdsish does not check full psych-DS compliance itself: use the
-[psych-DS validator](https://psych-ds.github.io/validator/) for that.
+`variableMeasured` lists exactly the columns of the `*_data.csv` files, as
+psych-DS requires, and the author, licence, and other recommended fields are
+taken from `CITATION.cff` and `LICENSE`. To check the project against the full
+psych-DS standard, use `validator(psychds = TRUE)`, which runs the official
+psych-DS validator from the 'psychds' package (it needs Node.js), or the
+[psych-DS validator](https://psych-ds.github.io/validator/) website.
 
 ## Deleting a skeleton
 

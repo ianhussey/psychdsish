@@ -24,6 +24,12 @@ reference:
     contents:
       - validator
       - validator_addin
+  - title: Protect the raw data
+    desc: >
+      Record checksums of the raw data, so that validator() reports any
+      change to them, also in projects that do not use Git.
+    contents:
+      - lock_raw_data
   - title: Describe the data (psych-DS metadata)
     desc: >
       Generate a psych-DS 'dataset_description.json' from the project's

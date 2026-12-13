@@ -2,17 +2,20 @@
 % Please edit documentation in R/validator.R
 \name{validator}
 \alias{validator}
-\title{Validate a project directory structure against psych-ds-ish requirements}
+\title{Check that a project follows the psych-DS-ish conventions}
 \usage{
 validator(
-  project_root = "../",
-  exclude_dirs = c("renv", "packrat", "_site", "_book", "_freeze", "node_modules"),
-  strict = FALSE
+  project_root = ".",
+  exclude_dirs = default_exclude_dirs,
+  strict = FALSE,
+  psychds = FALSE
 )
 }
 \arguments{
 \item{project_root}{Character scalar. Path to the project root directory.
-Defaults to \code{"../"}. The path is normalized internally.}
+Defaults to \code{"."}, the working directory, which is the project root when
+the project is open in RStudio; from \code{tools/project_validator.qmd}, use
+\code{"../"}.}
 
 \item{exclude_dirs}{Character vector of directory names whose contents are
 ignored, in addition to all hidden directories (those whose name starts
@@ -25,6 +28,13 @@ checked.}
 listing the failed checks and how to fix them. Useful in continuous
 integration (e.g., GitHub Actions), where the error makes the job fail.
 Defaults to \code{FALSE}.}
+
+\item{psychds}{Logical. If \code{TRUE}, also run the official psych-DS
+validator, which the 'psychds' package bundles, and report whether the
+project is a valid psych-DS dataset. Its errors are listed as a \code{"WARN"},
+like the other psych-DS checks, so they do not affect \code{strict}. Requires
+the 'psychds' package and Node.js (\url{https://nodejs.org}); the check is
+reported as \code{"SKIP"} if either is missing. Defaults to \code{FALSE}.}
 }
 \value{
 A tibble of class \code{psychdsish_validation} with one row per check
@@ -49,7 +59,8 @@ of structural and file-placement rules. The layout is loosely inspired by the
 \href{https://psych-ds.github.io/}{psych-DS} specification, but is \strong{not}
 fully psych-DS compliant. It adds extra conventions for reproducibility
 and common analysis workflows, including Quarto file templates and
-a \code{.gitignore} file. It does not comply with psych-ds's .json requirement.
+a \code{.gitignore} file. psych-DS's \code{dataset_description.json} is optional:
+its absence is a warning rather than a failure.
 }
 \details{
 The project's layout is detected from its folders: multi-study "by study"
@@ -69,7 +80,17 @@ nested folders exist (e.g., \verb{code/}, \verb{data/raw/}, \verb{methods/}).
 a license file (e.g., \code{LICENSE}).
 \item \strong{Filetype-location constraints} — Ensures specific file types
 (e.g., \code{.qmd}, \code{.csv}, \code{.rds}, \code{.png}) only appear in approved
-subdirectories and not elsewhere in the project.
+subdirectories and not elsewhere in the project. Further types
+are checked in groups, only when the project has such files:
+images (\code{.jpg}, \code{.svg}, \code{.tiff}, etc.) in \verb{data/outputs/plots/},
+\verb{data/raw/}, or \verb{methods/} (e.g., stimuli), like \code{.png}; other
+data formats (\code{.parquet}, \code{.xls}, \code{.RData}, etc.) in \verb{data/};
+code in other languages (\code{.py}, \code{.ipynb}, \code{.sps}, \code{.do}, etc.) in
+\verb{code/} or \verb{tools/}; presentations (\code{.pptx}, \code{.key}) in
+\verb{reports/} or \verb{methods/}; and other documents (\code{.doc}, \code{.odt},
+\code{.rtf}) where \code{.docx} files may go. Files at the project root
+other than the project's own (README, licence, \code{.md} files,
+configuration files, etc.) are reported as a \code{"WARN"}.
 \item \strong{Special HTML rule} — All \code{.html} files must be under \verb{code/}
 or \verb{methods/}.
 \item \strong{Hygiene checks} — Optional rules that discourage spaces in
@@ -83,7 +104,11 @@ file modification times otherwise); \code{README.md} no longer contains
 the template placeholders written by \code{\link[=create_project_skeleton]{create_project_skeleton()}};
 and R code in \code{.R} files and in \code{.qmd}/\code{.Rmd} code chunks contains
 no \code{setwd()} calls or absolute file paths (e.g., \code{"~/"},
-\code{"/Users/"}, \code{"C:/"}). Comment lines are ignored.
+\code{"/Users/"}, \code{"C:/"}). Comment lines are ignored. If there is a
+\verb{_quarto.yml}, every \code{.qmd} in \verb{code/} is in its \verb{render:} list
+(otherwise rendering the project silently skips it), every file
+listed exists, and processing files are listed before analysis
+files.
 \item \strong{Codebook checks} — Every data file under \verb{data/} is documented,
 by a codebook named after it (e.g.,
 \verb{study-1_stage-processed_data.csv} ->
@@ -94,13 +119,23 @@ codebooks no longer contain the "TO BE COMPLETED MANUALLY"
 placeholders written by the codebook chunk in
 \code{code/processing.qmd}. Undocumented raw data is a warning rather
 than a failure.
+\item \strong{Large files} (reported as \code{"WARN"}) — No file is over 50 MB,
+the size at which GitHub starts warning (it rejects files over
+100 MB), unless git ignores it.
+\item \strong{Privacy check} (reported as \code{"WARN"}) — No \code{.csv} or \code{.tsv}
+data file has a column whose name suggests personal data, e.g.,
+the \code{IPAddress}, \code{LocationLatitude}, and \code{RecipientEmail} columns
+that 'Qualtrics' exports by default, names, email addresses, dates
+of birth, or 'Prolific' and 'MTurk' worker IDs.
 \item \strong{psych-DS checks} (reported as \code{"WARN"}) — Data file names follow
 the psych-DS convention of \code{key-value} pairs ending in \verb{_data}
 (leniently for raw data, which often cannot be renamed); data files
 are described in \code{dataset_description.json} rather than only in a
 \code{.csv}/\code{.xlsx} codebook (see \code{\link[=write_dataset_description]{write_dataset_description()}}); and
 every codebook or \code{.json} under \verb{data/} can be matched to the data
-file it describes.
+file it describes; and, if there is a \code{dataset_description.json},
+it has the fields psych-DS requires and its \code{variableMeasured}
+lists exactly the columns of the \verb{*_data.csv} files.
 }
 
 Checks that cannot be run are reported as \code{"SKIP"} rather than \code{"PASS"},

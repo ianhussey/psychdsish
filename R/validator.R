@@ -1,14 +1,17 @@
-#' Validate a project directory structure against psych-ds-ish requirements
+#' Check that a project follows the psych-DS-ish conventions
 #'
 #' This function checks whether a project directory follows a defined set
 #' of structural and file-placement rules. The layout is loosely inspired by the
 #' [psych-DS](https://psych-ds.github.io/) specification, but is **not**
 #' fully psych-DS compliant. It adds extra conventions for reproducibility
 #' and common analysis workflows, including Quarto file templates and
-#' a `.gitignore` file. It does not comply with psych-ds's .json requirement.
+#' a `.gitignore` file. psych-DS's `dataset_description.json` is optional:
+#' its absence is a warning rather than a failure.
 #'
 #' @param project_root Character scalar. Path to the project root directory.
-#'   Defaults to `"../"`. The path is normalized internally.
+#'   Defaults to `"."`, the working directory, which is the project root when
+#'   the project is open in RStudio; from `tools/project_validator.qmd`, use
+#'   `"../"`.
 #' @param exclude_dirs Character vector of directory names whose contents are
 #'   ignored, in addition to all hidden directories (those whose name starts
 #'   with a dot, e.g., `.git/` and `.Rproj.user/`). Defaults to the
@@ -19,6 +22,12 @@
 #'   listing the failed checks and how to fix them. Useful in continuous
 #'   integration (e.g., GitHub Actions), where the error makes the job fail.
 #'   Defaults to `FALSE`.
+#' @param psychds Logical. If `TRUE`, also run the official psych-DS
+#'   validator, which the 'psychds' package bundles, and report whether the
+#'   project is a valid psych-DS dataset. Its errors are listed as a `"WARN"`,
+#'   like the other psych-DS checks, so they do not affect `strict`. Requires
+#'   the 'psychds' package and Node.js (<https://nodejs.org>); the check is
+#'   reported as `"SKIP"` if either is missing. Defaults to `FALSE`.
 #'
 #' @details
 #' The project's layout is detected from its folders: multi-study "by study"
@@ -38,7 +47,17 @@
 #'         a license file (e.g., `LICENSE`).
 #'   \item **Filetype-location constraints** — Ensures specific file types
 #'         (e.g., `.qmd`, `.csv`, `.rds`, `.png`) only appear in approved
-#'         subdirectories and not elsewhere in the project.
+#'         subdirectories and not elsewhere in the project. Further types
+#'         are checked in groups, only when the project has such files:
+#'         images (`.jpg`, `.svg`, `.tiff`, etc.) in `data/outputs/plots/`,
+#'         `data/raw/`, or `methods/` (e.g., stimuli), like `.png`; other
+#'         data formats (`.parquet`, `.xls`, `.RData`, etc.) in `data/`;
+#'         code in other languages (`.py`, `.ipynb`, `.sps`, `.do`, etc.) in
+#'         `code/` or `tools/`; presentations (`.pptx`, `.key`) in
+#'         `reports/` or `methods/`; and other documents (`.doc`, `.odt`,
+#'         `.rtf`) where `.docx` files may go. Files at the project root
+#'         other than the project's own (README, licence, `.md` files,
+#'         configuration files, etc.) are reported as a `"WARN"`.
 #'   \item **Special HTML rule** — All `.html` files must be under `code/`
 #'         or `methods/`.
 #'   \item **Hygiene checks** — Optional rules that discourage spaces in
@@ -52,7 +71,11 @@
 #'         the template placeholders written by [create_project_skeleton()];
 #'         and R code in `.R` files and in `.qmd`/`.Rmd` code chunks contains
 #'         no `setwd()` calls or absolute file paths (e.g., `"~/"`,
-#'         `"/Users/"`, `"C:/"`). Comment lines are ignored.
+#'         `"/Users/"`, `"C:/"`). Comment lines are ignored. If there is a
+#'         `_quarto.yml`, every `.qmd` in `code/` is in its `render:` list
+#'         (otherwise rendering the project silently skips it), every file
+#'         listed exists, and processing files are listed before analysis
+#'         files.
 #'   \item **Codebook checks** — Every data file under `data/` is documented,
 #'         by a codebook named after it (e.g.,
 #'         `study-1_stage-processed_data.csv` ->
@@ -63,13 +86,23 @@
 #'         placeholders written by the codebook chunk in
 #'         `code/processing.qmd`. Undocumented raw data is a warning rather
 #'         than a failure.
+#'   \item **Large files** (reported as `"WARN"`) — No file is over 50 MB,
+#'         the size at which GitHub starts warning (it rejects files over
+#'         100 MB), unless git ignores it.
+#'   \item **Privacy check** (reported as `"WARN"`) — No `.csv` or `.tsv`
+#'         data file has a column whose name suggests personal data, e.g.,
+#'         the `IPAddress`, `LocationLatitude`, and `RecipientEmail` columns
+#'         that 'Qualtrics' exports by default, names, email addresses, dates
+#'         of birth, or 'Prolific' and 'MTurk' worker IDs.
 #'   \item **psych-DS checks** (reported as `"WARN"`) — Data file names follow
 #'         the psych-DS convention of `key-value` pairs ending in `_data`
 #'         (leniently for raw data, which often cannot be renamed); data files
 #'         are described in `dataset_description.json` rather than only in a
 #'         `.csv`/`.xlsx` codebook (see [write_dataset_description()]); and
 #'         every codebook or `.json` under `data/` can be matched to the data
-#'         file it describes.
+#'         file it describes; and, if there is a `dataset_description.json`,
+#'         it has the fields psych-DS requires and its `variableMeasured`
+#'         lists exactly the columns of the `*_data.csv` files.
 #' }
 #'
 #' Checks that cannot be run are reported as `"SKIP"` rather than `"PASS"`,
@@ -119,10 +152,18 @@
 #'
 #' @export
 validator <- function(
-  project_root = "../",
-  exclude_dirs = c("renv", "packrat", "_site", "_book", "_freeze", "node_modules"),
-  strict = FALSE
+  project_root = ".",
+  exclude_dirs = default_exclude_dirs,
+  strict = FALSE,
+  psychds = FALSE
 ) {
+  check_dir(project_root)
+  check_flag(strict, "strict")
+  check_flag(psychds, "psychds")
+  if (!is.character(exclude_dirs)) {
+    stop("`exclude_dirs` must be a character vector.", call. = FALSE)
+  }
+
   # --- Configuration ---
   project_root <- fs::path_abs(project_root)
   all_paths <- fs::dir_ls(
@@ -355,7 +396,7 @@ validator <- function(
       forbidden_elsewhere = TRUE
     ),
     png = list(
-      must_be_in = c("data/outputs/plots", "data/raw"),
+      must_be_in = c("data/outputs/plots", "data/raw", "methods"),
       must_exist_in_each = FALSE,
       forbidden_elsewhere = TRUE
     ),
@@ -479,6 +520,94 @@ validator <- function(
 
   purrr::iwalk(constraints, check_constraint)
 
+  # further file types, checked in groups; a row is only added when the
+  # project has files of that type
+  group_constraints <- list(
+    list(
+      what = "image",
+      exts = c("jpg", "jpeg", "svg", "tif", "tiff", "gif", "bmp", "webp"),
+      must_be_in = c("data/outputs/plots", "data/raw", "methods")
+    ),
+    list(
+      what = "data",
+      exts = c("parquet", "xls", "ods", "sas7bdat", "por", "rdata", "rda"),
+      must_be_in = c("data")
+    ),
+    list(
+      what = "code",
+      exts = c("py", "ipynb", "sps", "do", "m", "jl", "sql"),
+      must_be_in = c("code", "tools")
+    ),
+    list(
+      what = "presentation",
+      exts = c("pptx", "ppt", "key", "odp"),
+      must_be_in = c("reports", "methods")
+    ),
+    list(
+      what = "document",
+      exts = c("doc", "odt", "rtf"),
+      must_be_in = c("reports", "methods", "preregistration", "data/outputs/results", "data/raw")
+    )
+  )
+  for (g in group_constraints) {
+    files <- all_paths[
+      tolower(fs::path_ext(all_paths)) %in% g$exts & fs::is_file(all_paths)
+    ]
+    if (length(files) == 0) {
+      next
+    }
+    ok <- starts_with_any(files, expand(g$must_be_in))
+    results <- dplyr::bind_rows(
+      results,
+      mk_test(
+        paste0(
+          "All ", g$what, " files (",
+          paste0(".", g$exts, collapse = ", "),
+          ") reside in ",
+          paste(label(g$must_be_in), collapse = ", ")
+        ),
+        all(ok),
+        if (!all(ok)) {
+          paste0(
+            "Move/remove: ",
+            paste(fs::path_rel(files[!ok], start = project_root), collapse = "; ")
+          )
+        } else {
+          ""
+        }
+      )
+    )
+  }
+
+  # files at the project root: only the project's own files belong there
+  root_files <- all_paths[
+    fs::is_file(all_paths) & fs::path_dir(all_paths) == fs::path(project_root)
+  ]
+  root_names <- fs::path_file(root_files)
+  known_root <- startsWith(root_names, ".") |
+    tolower(fs::path_ext(root_names)) %in% c("md", "rproj", "cff", "lock") |
+    tolower(root_names) %in% c(
+      "license", "licence", "license.txt", "licence.txt", "_quarto.yml",
+      "dataset_description.json", "raw_data_checksums.md5", ".zenodo.json",
+      "codemeta.json", "description"
+    )
+  unknown_root <- root_names[!known_root]
+  results <- dplyr::bind_rows(
+    results,
+    mk_warn(
+      "No unrecognised files at the project root",
+      length(unknown_root) == 0,
+      if (length(unknown_root)) {
+        paste0(
+          "Move these into the folder they belong in (e.g., data/, code/, reports/), or delete them: ",
+          paste(unknown_root, collapse = "; ")
+        )
+      } else {
+        ""
+      }
+    )
+  )
+
   # --- 4) Optional hygiene checks ---
   enable_hygiene <- TRUE
 
@@ -492,7 +621,13 @@ validator <- function(
       "dta",
       "parquet",
       "feather",
-      "rds"
+      "rds",
+      "xls",
+      "ods",
+      "sas7bdat",
+      "por",
+      "rdata",
+      "rda"
     )
     under_code <- all_paths[
       starts_with_any(all_paths, expand("code")) & fs::is_file(all_paths)
@@ -597,7 +732,7 @@ validator <- function(
         paste0(
           "Not a git repository (or git is not installed), so the history of ",
           label("data/raw"),
-          "/ cannot be checked."
+          "/ cannot be checked. Use git, or psychdsish::lock_raw_data() to record checksums instead."
         )
       )
     )
@@ -639,6 +774,193 @@ validator <- function(
       )
     )
   }
+
+  # Raw data match the checksums recorded by lock_raw_data()
+  checksum_test <- "Raw data match their recorded checksums"
+  if (fs::file_exists(fs::path(project_root, checksum_file))) {
+    recorded <- read_checksums(fs::path(project_root, checksum_file))
+    current <- raw_data_checksums(project_root)
+    changed <- recorded$path[
+      recorded$path %in% current$path &
+        recorded$md5 != current$md5[match(recorded$path, current$path)]
+    ]
+    missing <- setdiff(recorded$path, current$path)
+    unrecorded <- setdiff(current$path, recorded$path)
+    results <- dplyr::bind_rows(
+      results,
+      mk_test(
+        checksum_test,
+        length(changed) == 0 && length(missing) == 0,
+        if (length(changed) || length(missing)) {
+          paste0(
+            if (length(changed)) paste0("Modified: ", paste(changed, collapse = "; "), ". "),
+            if (length(missing)) paste0("Missing: ", paste(missing, collapse = "; "), ". "),
+            "Raw data should be read-only: restore the original files. If the change was intended ",
+            "(e.g., to remove private data), run psychdsish::lock_raw_data(update = TRUE)."
+          )
+        } else {
+          ""
+        }
+      ),
+      mk_warn(
+        "All raw data files have recorded checksums",
+        length(unrecorded) == 0,
+        if (length(unrecorded)) {
+          paste0(
+            "Not yet recorded: ",
+            paste(unrecorded, collapse = "; "),
+            ". Run psychdsish::lock_raw_data() to record them."
+          )
+        } else {
+          ""
+        }
+      )
+    )
+  } else if (!in_git && length(raw_dirs) > 0) {
+    results <- dplyr::bind_rows(
+      results,
+      mk_skip(
+        checksum_test,
+        "No raw_data_checksums.md5. Without git, run psychdsish::lock_raw_data() once the raw data are in place, so that later changes to them are detected."
+      )
+    )
+  }
+
+  # Every .qmd in code/ is rendered, in order, by `quarto render`
+  quarto_test <- "Every .qmd in code/ is listed in _quarto.yml"
+  quarto_order_test <- "_quarto.yml renders processing before analysis"
+  quarto_yml_path <- fs::path(project_root, "_quarto.yml")
+  code_qmds <- list_ext("qmd")
+  code_qmds <- code_qmds[starts_with_any(code_qmds, expand("code"))]
+  # Quarto does not render files whose name starts with "_"
+  code_qmds <- rel(code_qmds[!startsWith(fs::path_file(code_qmds), "_")])
+  if (!fs::file_exists(quarto_yml_path)) {
+    results <- dplyr::bind_rows(
+      results,
+      mk_skip(quarto_test, "No _quarto.yml, so the project is rendered file by file (see the README).")
+    )
+  } else {
+    quarto_cfg <- tryCatch(yaml::read_yaml(quarto_yml_path), error = function(e) e)
+    render <- if (inherits(quarto_cfg, "error")) NULL else unlist(quarto_cfg$project$render)
+    if (inherits(quarto_cfg, "error")) {
+      results <- dplyr::bind_rows(
+        results,
+        mk_test(quarto_test, FALSE, paste0("_quarto.yml could not be read: ", conditionMessage(quarto_cfg)))
+      )
+    } else if (is.null(render)) {
+      results <- dplyr::bind_rows(
+        results,
+        mk_warn(
+          quarto_test,
+          FALSE,
+          paste0(
+            "_quarto.yml has no 'render:' list, so Quarto renders every file in alphabetical order, ",
+            "which runs analysis.qmd before processing.qmd. List the files to render, in order, under 'project: render:'."
+          )
+        )
+      )
+    } else {
+      render <- sub("^\\./", "", as.character(render))
+      excluded <- sub("^!", "", render[startsWith(render, "!")])
+      included <- render[!startsWith(render, "!")]
+      matches <- function(paths, patterns) {
+        if (length(patterns) == 0) {
+          return(rep(FALSE, length(paths)))
+        }
+        rx <- utils::glob2rx(patterns)
+        vapply(paths, function(p) any(vapply(rx, function(r) grepl(r, p), logical(1))), logical(1))
+      }
+      unlisted <- code_qmds[!matches(code_qmds, included) | matches(code_qmds, excluded)]
+      literal <- included[!grepl("[*?\\[]", included)]
+      missing_files <- literal[!fs::file_exists(fs::path(project_root, literal))]
+      results <- dplyr::bind_rows(
+        results,
+        mk_test(
+          quarto_test,
+          length(unlisted) == 0 && length(missing_files) == 0,
+          paste0(
+            if (length(unlisted)) {
+              paste0(
+                "Not rendered with the project: ",
+                paste(unlisted, collapse = "; "),
+                ". Add them to the 'render:' list in _quarto.yml, in the position they should run. "
+              )
+            } else {
+              ""
+            },
+            if (length(missing_files)) {
+              paste0(
+                "Listed in _quarto.yml but not found, which stops rendering: ",
+                paste(missing_files, collapse = "; "),
+                ". Fix the path or remove the entry."
+              )
+            } else {
+              ""
+            }
+          )
+        )
+      )
+      # within each folder, processing files should run before analysis files
+      position <- function(pattern) {
+        hits <- which(grepl(pattern, basename(literal)))
+        stats::setNames(hits, dirname(literal[hits]))
+      }
+      processing_at <- position("^processing")
+      analysis_at <- position("^analysis")
+      out_of_order <- unique(names(analysis_at)[vapply(seq_along(analysis_at), function(i) {
+        p <- processing_at[names(processing_at) == names(analysis_at)[i]]
+        length(p) > 0 && any(p > analysis_at[i])
+      }, logical(1))])
+      if (length(processing_at) && length(analysis_at)) {
+        results <- dplyr::bind_rows(
+          results,
+          mk_warn(
+            quarto_order_test,
+            length(out_of_order) == 0,
+            if (length(out_of_order)) {
+              paste0(
+                "In _quarto.yml, an analysis file is listed before a processing file in: ",
+                paste(out_of_order, collapse = "; "),
+                ". Files render in the order listed, so the analysis would run on old processed data."
+              )
+            } else {
+              ""
+            }
+          )
+        )
+      }
+    }
+  }
+
+  # Files too large for GitHub: it warns above 50 MB and rejects files
+  # above 100 MB. Files ignored by git are not committed, so they are fine.
+  large_test <- "No files too large for GitHub (50 MB)"
+  limit_mb <- getOption("psychdsish.large_file_mb", 50)
+  all_files <- all_paths[fs::is_file(all_paths)]
+  sizes <- as.numeric(fs::file_size(all_files))
+  large <- all_files[!is.na(sizes) & sizes > limit_mb * 1024^2]
+  if (length(large) && in_git) {
+    ignored <- git("check-ignore", "--", shQuote(rel(large)))
+    large <- large[!rel(large) %in% ignored]
+  }
+  results <- dplyr::bind_rows(
+    results,
+    mk_warn(
+      large_test,
+      length(large) == 0,
+      if (length(large)) {
+        mb <- round(as.numeric(fs::file_size(large)) / 1024^2)
+        paste0(
+          "Large files: ",
+          paste0(rel(large), " (", mb, " MB)", collapse = "; "),
+          ". GitHub warns about files over 50 MB and rejects files over 100 MB. ",
+          "Store them elsewhere (e.g., OSF) and add them to .gitignore, or use Git LFS (https://git-lfs.com)."
+        )
+      } else {
+        ""
+      }
+    )
+  )
 
   # Rendered .html files are newer than their .qmd
   html_test <- "Rendered .html files are up to date with their .qmd"
@@ -803,7 +1125,13 @@ validator <- function(
     "dta",
     "parquet",
     "feather",
-    "rds"
+    "rds",
+    "xls",
+    "ods",
+    "sas7bdat",
+    "por",
+    "rdata",
+    "rda"
   )
   # psych-DS: "[key-value]_[key-value]_data.csv"; keys are lowercase letters,
   # values alphanumeric, and the name ends in "_data"
@@ -1098,6 +1426,83 @@ validator <- function(
         )
       )
     }
+  }
+
+  # column names that suggest data that can identify participants, e.g., the
+  # IP address and location that Qualtrics exports by default
+  privacy_test <- "No columns that may identify participants"
+  identifying <- c(
+    "ip", "ipaddress", "ipaddr",
+    "latitude", "longitude", "locationlatitude", "locationlongitude", "lat", "lon", "lng", "geolocation",
+    "email", "emailaddress", "recipientemail", "recipientfirstname", "recipientlastname",
+    "name", "firstname", "lastname", "fullname", "surname", "participantname",
+    "dob", "dateofbirth", "birthdate", "birthday",
+    "phone", "phonenumber", "telephone", "mobile", "mobilenumber",
+    "address", "streetaddress", "homeaddress", "postcode", "zipcode",
+    "prolificpid", "prolificid", "workerid", "mturkworkerid", "sonaid", "externalreference"
+  )
+  text_data <- data_files[tolower(fs::path_ext(data_files)) %in% c("csv", "tsv")]
+  if (length(text_data)) {
+    flagged <- unlist(lapply(text_data, function(p) {
+      header <- tryCatch(
+        names(utils::read.csv(
+          p,
+          nrows = 1,
+          check.names = FALSE,
+          sep = if (tolower(fs::path_ext(p)) == "tsv") "\t" else ","
+        )),
+        error = function(e) character(0),
+        warning = function(w) character(0)
+      )
+      hits <- header[gsub("[^a-z0-9]", "", tolower(header)) %in% identifying]
+      if (length(hits)) paste0(rel(p), " (", paste(hits, collapse = ", "), ")")
+    }))
+    results <- dplyr::bind_rows(
+      results,
+      mk_warn(
+        privacy_test,
+        length(flagged) == 0,
+        if (length(flagged)) {
+          paste0(
+            "These columns may contain personal data: ",
+            paste(flagged, collapse = "; "),
+            ". If they do, remove them from the files in the project before committing or sharing them, ",
+            "and keep any copy that needs them outside the project. Data already committed stay in the ",
+            "git history and must be purged, e.g., with git filter-repo. If they do not contain personal ",
+            "data, ignore this warning."
+          )
+        } else {
+          ""
+        }
+      )
+    )
+  }
+
+  # dataset_description.json is optional, but when present it should be one
+  # the psych-DS validator accepts
+  if (fs::file_exists(dd_path)) {
+    dd_problems <- psychds_json_problems(project_root)
+    results <- dplyr::bind_rows(
+      results,
+      mk_warn(
+        "dataset_description.json meets the psych-DS requirements",
+        length(dd_problems) == 0,
+        if (length(dd_problems)) {
+          paste0(
+            paste(dd_problems, collapse = "; "),
+            ". Re-run psychdsish::write_dataset_description() to regenerate it ",
+            "from the codebooks and data files."
+          )
+        } else {
+          ""
+        }
+      )
+    )
+  }
+
+  # --- Official psych-DS validator (optional) ---
+  if (isTRUE(psychds)) {
+    results <- dplyr::bind_rows(results, psychds_official_results(project_root))
   }
 
   # --- 6) Present results ---

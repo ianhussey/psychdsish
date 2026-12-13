@@ -1,4 +1,76 @@
-# psychdsish (development version)
+# psychdsish 0.3.0
+
+## Breaking changes
+
+* `validator()` now defaults to `project_root = "."`, the working directory,
+  like the other functions that only read a project. The `tools/` templates
+  already pass `"../"`, so only calls that relied on the old default change.
+* The `root` argument of `style_all_files()`, `check_unused_objects()`, and
+  `check_unused_dependencies()` is renamed to `project_root`, as in every
+  other function. `root` still works, with a deprecation warning.
+
+## New features
+
+* `create_project_skeleton()` gains `title`, `authors`, and `license`, which
+  fill in the README, `CITATION.cff`, `LICENSE`, the `.qmd` author fields,
+  and the `write_dataset_description()` call instead of leaving
+  placeholders. `authors` takes names or `person()` objects with ORCIDs, and
+  defaults to the `psychdsish.authors` option; `license` is one of
+  `"CC-BY-4.0"` (default), `"CC0-1.0"`, or `"MIT"`. The New Project wizard
+  gains the same fields.
+* `create_project_skeleton(git = TRUE)` (and a wizard checkbox) makes the
+  project a Git repository with the skeleton committed, so the raw data check
+  works from the start.
+* New `lock_raw_data()` records MD5 checksums of the raw data in
+  `raw_data_checksums.md5`. `validator()` then fails when raw data no longer
+  match them, and warns about raw data files not yet recorded, so changes to
+  raw data are caught without Git too.
+* `write_dataset_description()` now writes a file that the psych-DS
+  validator accepts: `variableMeasured` lists exactly the columns of the
+  `*_data.csv` files (columns without a codebook get a placeholder
+  description; codebook variables in no `*_data.csv` are left out; both are
+  reported), numeric codebook ranges become `minValue` and `maxValue`, and
+  `author`, `license`, `url`, `identifier`, and `keywords` are filled in from
+  `CITATION.cff` and `LICENSE` (turn off with `use_citation = FALSE`). Projects
+  with `layout = "by_study"` get a warning, as psych-DS expects a single
+  `data/` folder at the root.
+* `validator(psychds = TRUE)` also runs the official psych-DS validator
+  bundled with the 'psychds' package (needs Node.js), reporting its errors as
+  a `WARN`.
+* The skeleton includes a `.psychdsignore`, and `analysis.qmd` now shows how
+  to read the processed data and save plots, fitted models, and results
+  tables to `data/outputs/`.
+
+## New checks in `validator()`
+
+* Every `.qmd` in `code/` must be in the `render:` list of `_quarto.yml`, so
+  that rendering the project does not silently skip it, and every listed file
+  must exist. A missing `render:` list, or an analysis file listed before a
+  processing file, is a warning.
+* An existing `dataset_description.json` is checked against the psych-DS
+  requirements (WARN).
+* Data columns whose names suggest personal data, e.g., the `IPAddress` and
+  `LocationLatitude` columns that Qualtrics exports by default, are a warning.
+* Files over 50 MB that git does not ignore are a warning, as GitHub rejects
+  files over 100 MB.
+* Images (`.jpg`, `.svg`, etc.), further data formats (`.parquet`, `.xls`,
+  `.RData`, etc.), code in other languages (`.py`, `.ipynb`, `.sps`, `.do`,
+  etc.), presentations, and other documents must be in the right folders.
+  Images, including `.png`, are now also allowed in `methods/`, e.g., as
+  stimuli.
+* Unrecognised files at the project root are a warning.
+
+## Minor improvements
+
+* Paths and logical arguments are checked in every exported function, with
+  clear errors.
+* All functions that search a project skip hidden directories and share the
+  same default `exclude_dirs`. `check_unused_dependencies()` gains
+  `exclude_dirs`, and no longer renders `tools/`, whose files create or delete
+  project files when rendered.
+* `?psychdsish` documents the argument conventions and options.
+* `yaml` is now imported, and `psychds` suggested.
+
 
 ## Documentation
 

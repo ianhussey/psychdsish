@@ -1,11 +1,13 @@
-#' Create an opinionated project directory skeleton following psych-ds-ish standard
+#' Create a psych-DS-ish project skeleton
 #'
 #' This function creates a standardised-ish directory and file structure for a
 #' research project. The layout is loosely inspired by the
 #' [psych-DS](https://psych-ds.github.io/) specification, but is **not**
 #' fully psych-DS compliant. It adds extra conventions for reproducibility
 #' and common analysis workflows, including Quarto file templates and
-#' a `.gitignore` file. It does not comply with psych-ds's .json requirement.
+#' a `.gitignore` file. psych-DS's `dataset_description.json` is optional
+#' rather than required: [write_dataset_description()] generates it from the
+#' codebooks.
 #'
 #' The created structure is designed to separate raw data, processed data,
 #' analysis code, outputs, and documentation, while including sensible
@@ -37,9 +39,36 @@
 #'     `code/study_1/processing.qmd` and `data/raw/study_1/`. Paths in the
 #'     code gain a level (e.g., `../../data/raw/study_1/`).
 #'
+#'   psych-DS expects a single `data/` folder at the project root, so only
+#'   the `"by_type"` layout can be fully psych-DS compliant.
+#'
 #'   In both layouts, `reports/` and `tools/` are shared by all studies at
 #'   the project root. Re-running with a larger `studies` adds the new
 #'   studies' folders and `.qmd` files without changing existing files.
+#' @param title Character scalar or `NULL` (default). The project's title,
+#'   written into the README heading, `CITATION.cff`, and the
+#'   `write_dataset_description()` call in `processing.qmd`. If `NULL`, these
+#'   keep a placeholder to replace by hand.
+#' @param authors The project's authors, in order: a character vector of
+#'   names (e.g., `c("Ian Hussey", "Jane Doe")`, with the last word taken as
+#'   the family name), or a [utils::person()] object, which can include an
+#'   ORCID as `comment = c(ORCID = "0000-0001-8906-7559")`. Written into
+#'   `CITATION.cff`, the `author` field of each `.qmd` file, and the README's
+#'   suggested citation. Defaults to the `psychdsish.authors` option, so a
+#'   lab can set it once in `.Rprofile`; if that is not set, placeholders are
+#'   written.
+#' @param license Character. The licence for the project, as an SPDX
+#'   identifier: `"CC-BY-4.0"` (default), `"CC0-1.0"` (common for data), or
+#'   `"MIT"` (common for code). Written to `LICENSE`, `CITATION.cff`, and the
+#'   README. Defaults to the `psychdsish.license` option if set.
+#' @param git Logical. If `TRUE`, the project is made a Git repository and
+#'   its files are committed, so that [validator()] can check from the start
+#'   that raw data are not changed after they are committed. Nothing is done
+#'   if the project is already inside a Git repository. Requires Git
+#'   (<https://git-scm.com>); if the commit fails, e.g., because Git does not
+#'   yet know your name and email, the repository is still created and the
+#'   message says how to commit. Defaults to `FALSE`. Without Git, use
+#'   [lock_raw_data()] to detect changes to the raw data.
 #' @param quiet Logical. If `FALSE` (default), a one-line summary of what was
 #'   created, overwritten, or skipped is printed as a message.
 #'
@@ -69,7 +98,7 @@
 #'
 #' The following files are created (if not already present):
 #' \itemize{
-#'   \item `LICENSE` - CC BY 4.0 license text
+#'   \item `LICENSE` - the licence chosen with `license` (CC BY 4.0 by default)
 #'   \item `README.md` - skeleton README describing project aims and structure
 #'   \item `<project_name>.Rproj` - RStudio project file that does not save or
 #'     restore the workspace (if `rproj = TRUE`)
@@ -78,11 +107,17 @@
 #'     before analysis) (if `quarto_yml = TRUE`)
 #'   \item `CITATION.cff` - citation metadata template; GitHub uses it to show
 #'     a "Cite this repository" button
+#'   \item `.psychdsignore` - lists the files that psych-DS validators should
+#'     not check (code, documents, codebooks, outputs), as the psych-DS
+#'     specification recommends
 #'   \item `.gitignore` - ignores R history, session data, caches, temp files,
 #'     OS-specific clutter, and large output directories
-#'   \item `code/analysis.qmd` - Quarto analysis template with metadata, setup
-#'     chunk, and `sessionInfo()` chunk
-#'   \item `code/processing.qmd` - Quarto processing template (same structure)
+#'   \item `code/analysis.qmd` - Quarto analysis template with metadata, a
+#'     setup chunk, a chunk that reads the processed data, examples of saving
+#'     plots, fitted models, and results tables to `data/outputs/`, and a
+#'     `sessionInfo()` chunk
+#'   \item `code/processing.qmd` - Quarto processing template with the same
+#'     structure, and a chunk that creates a codebook for the processed data
 #'   \item `tools/project_creator.qmd` - re-runs `create_project_skeleton()`
 #'     from within the project, with an optional (not evaluated by default)
 #'     chunk calling `delete_project_skeleton()` for testing
@@ -117,6 +152,16 @@
 #' create_project_skeleton(project)
 #' list.files(project, all.files = TRUE)
 #'
+#' # Fill in the title, authors, and licence instead of placeholders
+#' with_metadata <- file.path(tempdir(), "with_metadata")
+#' create_project_skeleton(
+#'   with_metadata,
+#'   title = "Stroop replication",
+#'   authors = person("Ian", "Hussey", comment = c(ORCID = "0000-0001-8906-7559")),
+#'   license = "CC0-1.0"
+#' )
+#' cat(readLines(file.path(with_metadata, "CITATION.cff")), sep = "\n")
+#'
 #' # Running it again skips existing files, unless overwrite = TRUE
 #' create_project_skeleton(project)
 #'
@@ -128,7 +173,7 @@
 #' by_type <- file.path(tempdir(), "two_studies_by_type")
 #' create_project_skeleton(by_type, studies = 2, layout = "by_type")
 #'
-#' unlink(c(project, two_studies, by_type), recursive = TRUE)
+#' unlink(c(project, with_metadata, two_studies, by_type), recursive = TRUE)
 #'
 #' @seealso [psych-DS specification](https://psych-ds.github.io/)
 #'
@@ -146,6 +191,10 @@ create_project_skeleton <- function(
   quarto_yml = TRUE,
   studies = 1,
   layout = c("by_study", "by_type"),
+  title = NULL,
+  authors = getOption("psychdsish.authors"),
+  license = getOption("psychdsish.license", "CC-BY-4.0"),
+  git = FALSE,
   quiet = FALSE
 ) {
   studies <- as.integer(studies)
@@ -153,6 +202,25 @@ create_project_skeleton <- function(
     stop("`studies` must be a single whole number of 1 or more.", call. = FALSE)
   }
   layout <- match.arg(layout)
+  if (!is.character(project_root) || length(project_root) != 1 || is.na(project_root) || !nzchar(project_root)) {
+    stop("`project_root` must be a single path to a directory.", call. = FALSE)
+  }
+  for (flag in c("overwrite", "rproj", "quarto_yml", "git", "quiet")) {
+    check_flag(get(flag), flag)
+  }
+  if (!is.null(title) && (!is.character(title) || length(title) != 1 || is.na(title) || !nzchar(trimws(title)))) {
+    stop("`title` must be a single non-empty string, or NULL.", call. = FALSE)
+  }
+  if (!is.character(license) || length(license) != 1 || !license %in% names(license_names)) {
+    stop(
+      "`license` must be one of ",
+      paste0("\"", names(license_names), "\"", collapse = ", "),
+      ".",
+      call. = FALSE
+    )
+  }
+  authors <- normalise_authors(authors)
+  author_line <- if (length(authors)) author_names(authors) else "author goes here"
   multi <- studies > 1
   lay <- if (multi) layout else "single"
   study_ids <- if (multi) study_names(studies) else "study_1"
@@ -215,24 +283,9 @@ create_project_skeleton <- function(
     write_if_absent(join(project_root, d, ".gitkeep"), "")
   }))
 
-  # --- files: LICENSE (CC BY 4.0) & README ---
+  # --- files: LICENSE & README ---
   license_path <- join(project_root, "LICENSE")
-  license_text <- paste(
-    "Creative Commons Attribution 4.0 International (CC BY 4.0)\n",
-    "This work is licensed under the Creative Commons Attribution 4.0",
-    "International License. You are free to share and adapt the material for",
-    "any purpose, even commercially, under the terms below:",
-    "",
-    "  - Attribution - You must give appropriate credit, provide a link to the",
-    "    license, and indicate if changes were made.",
-    "",
-    "No additional restrictions - You may not apply legal terms or technological",
-    "measures that legally restrict others from doing anything the license permits.",
-    "",
-    "Full license text: https://creativecommons.org/licenses/by/4.0/legalcode",
-    sep = "\n"
-  )
-  write_if_absent(license_path, license_text)
+  write_if_absent(license_path, paste(license_text(license, authors), collapse = "\n"))
 
   readme_path <- join(project_root, "README.md")
   readme_structure <- c(
@@ -292,7 +345,7 @@ create_project_skeleton <- function(
 
   readme_text <- paste(
     c(
-      "# Project Title",
+      paste("#", title %||% "Project Title"),
       "",
       "## Overview",
       "Add aims, data sources, and reproduction steps.",
@@ -362,10 +415,14 @@ create_project_skeleton <- function(
       "**Using AI assistants:** an AI assistant can help draft descriptions, but only from information it can actually see. For example, ask it to read `@@CODE@@/processing.qmd` and describe how each variable was created. It cannot know what your items said or what your codes mean, and will guess convincingly if asked. Check every entry against your study materials (e.g., in `@@METHODS@@/`), and do not keep any description you cannot verify.",
       "",
       "## License",
-      "CC BY 4.0 (see `LICENSE`).",
+      paste0(license_names[[license]], " (see `LICENSE`)."),
       "",
       "## Suggested citation",
-      "Authors (Year). Title. URL.",
+      if (length(authors) && !is.null(title)) {
+        paste0(author_citation(authors), " (", format(Sys.Date(), "%Y"), "). ", title, ". URL.")
+      } else {
+        "Authors (Year). Title. URL."
+      },
       "",
       "`CITATION.cff` holds this citation in a machine-readable format. On GitHub, it adds a *Cite this repository* button to the repository page (right-hand sidebar) that gives APA and BibTeX citations, and Zenodo reads it when archiving a release.",
       "",
@@ -460,6 +517,37 @@ create_project_skeleton <- function(
   )
   write_if_absent(gitattributes_path, gitattributes_text)
 
+  # --- .psychdsignore ---
+  # files the psych-DS validator should skip: it checks data/**/*_data.csv
+  # and dataset_description.json, and reports everything else as unchecked
+  psychdsignore_path <- join(project_root, ".psychdsignore")
+  psychdsignore_text <- paste(
+    c(
+      "# Files and folders the psych-DS validator should ignore (.gitignore syntax).",
+      "# psych-DS checks the data files (data/**/*_data.csv) and",
+      "# dataset_description.json; the rest of the project is listed here.",
+      "code/",
+      "methods/",
+      "preregistration/",
+      "reports/",
+      "tools/",
+      "outputs/",
+      "*_codebook.*",
+      ".gitkeep",
+      ".gitignore",
+      ".gitattributes",
+      ".Rproj.user/",
+      ".quarto/",
+      "*.Rproj",
+      "_quarto.yml",
+      "CITATION.cff",
+      "LICENSE",
+      "README.md"
+    ),
+    collapse = "\n"
+  )
+  write_if_absent(psychdsignore_path, psychdsignore_text)
+
   # --- _quarto.yml ---
   # defines the files rendered by `quarto render` and the order they run in
   if (quarto_yml) {
@@ -486,27 +574,27 @@ create_project_skeleton <- function(
   # --- CITATION.cff ---
   cff_path <- join(project_root, "CITATION.cff")
   cff_text <- paste(
-    "# Citation metadata for this project, in Citation File Format (CFF).",
-    "# On GitHub, this file adds a 'Cite this repository' button to the",
-    "# repository page, which gives APA and BibTeX citations. Zenodo also",
-    "# reads it when archiving a GitHub release.",
-    "#",
-    "# To customise: replace the placeholder values below, add one",
-    "# '- family-names:' block per author, and uncomment 'doi' once you have",
-    "# one. Documentation: https://citation-file-format.github.io",
-    "cff-version: 1.2.0",
-    "message: \"If you use this project, please cite it as below.\"",
-    "title: \"title goes here\"",
-    "authors:",
-    "  - family-names: \"family name goes here\"",
-    "    given-names: \"given name goes here\"",
-    "    orcid: \"https://orcid.org/0000-0000-0000-0000\"",
-    paste0("date-released: \"", format(Sys.Date(), "%Y-%m-%d"), "\""),
-    "license: CC-BY-4.0",
-    "repository-code: \"https://github.com/username/repository\"",
-    "# doi: 10.5281/zenodo.0000000",
-    "",
-    sep = "\n"
+    c(
+      "# Citation metadata for this project, in Citation File Format (CFF).",
+      "# On GitHub, this file adds a 'Cite this repository' button to the",
+      "# repository page, which gives APA and BibTeX citations. Zenodo also",
+      "# reads it when archiving a GitHub release.",
+      "#",
+      "# To customise: replace the placeholder values below, add one",
+      "# '- family-names:' block per author, and uncomment 'doi' once you have",
+      "# one. Documentation: https://citation-file-format.github.io",
+      "cff-version: 1.2.0",
+      "message: \"If you use this project, please cite it as below.\"",
+      paste0("title: ", yaml_quote(title %||% "title goes here")),
+      "authors:",
+      cff_authors(authors),
+      paste0("date-released: \"", format(Sys.Date(), "%Y-%m-%d"), "\""),
+      paste0("license: ", license),
+      "repository-code: \"https://github.com/username/repository\"",
+      "# doi: 10.5281/zenodo.0000000",
+      ""
+    ),
+    collapse = "\n"
   )
   write_if_absent(cff_path, cff_text)
 
@@ -545,7 +633,7 @@ create_project_skeleton <- function(
     paste(
       "---",
       paste0("title: \"", title, "\""),
-      "author: \"author goes here\"",
+      paste0("author: ", yaml_quote(author_line)),
       "date: today",
       "editor: source",
       "format:",
@@ -656,7 +744,7 @@ create_project_skeleton <- function(
       "# change eval to true above to write dataset_description.json on every render",
       "psychdsish::write_dataset_description(",
       "  project_root = \"@@ROOT@@\",",
-      "  name = \"title goes here\",",
+      paste0("  name = ", encodeString(title %||% "title goes here", quote = "\""), ","),
       "  description = \"description goes here\"",
       ")",
       "```",
@@ -667,7 +755,65 @@ create_project_skeleton <- function(
     ),
     collapse = "\n"
   )
-  qmd_header <- function(title, codebook = NULL) {
+  # body of analysis.qmd: where to read data from and write outputs to. The
+  # example code is not run, so the template renders before there is data.
+  analysis_section <- paste(
+    c(
+      "# Data",
+      "",
+      "Read the processed data written by `processing.qmd`. Analyses start from the processed data, never the raw data, so that every exclusion and transformation is in one place.",
+      "",
+      "```{r}",
+      "#| label: data",
+      "#| eval: false",
+      "# change eval to true above once the processed data exist",
+      "data_processed <- read.csv(\"@@PROCESSED_REL@@/@@DATA_STEM@@_data.csv\")",
+      "```",
+      "",
+      "# Analyses",
+      "",
+      "```{r}",
+      "#| label: analyses",
+      "",
+      "# analysis code here",
+      "```",
+      "",
+      "# Saving outputs",
+      "",
+      "Save outputs into `data/outputs/`, so that results can be checked without re-running the analysis:",
+      "",
+      "- **Plots** to `@@PLOTS_REL@@/`, e.g., as `.png` or `.pdf`.",
+      "- **Fitted models** to `@@MODELS_REL@@/` as `.rds`, so they can be read back with `readRDS()` instead of being refitted.",
+      "- **Results tables** to `@@RESULTS_REL@@/` as `.csv`.",
+      "",
+      "The plots and fitted models folders are in `.gitignore`, because their contents can be large and are recreated by rendering this file.",
+      "",
+      "```{r}",
+      "#| label: save-outputs",
+      "#| eval: false",
+      "# change eval to true above once the objects below exist",
+      "",
+      "# a plot made with ggplot2",
+      "ggplot2::ggsave(\"@@PLOTS_REL@@/plot_1_descriptives.png\", plot = plot_1, width = 7, height = 5)",
+      "",
+      "# a plot made with base R",
+      "png(\"@@PLOTS_REL@@/plot_2_histogram.png\", width = 7, height = 5, units = \"in\", res = 300)",
+      "hist(data_processed$score)",
+      "dev.off()",
+      "",
+      "# a fitted model",
+      "saveRDS(fit_1, \"@@MODELS_REL@@/fit_model_1.rds\")",
+      "",
+      "# a table of results",
+      "write.csv(results_1, \"@@RESULTS_REL@@/descriptives.csv\", row.names = FALSE)",
+      "```",
+      "",
+      ""
+    ),
+    collapse = "\n"
+  )
+
+  qmd_header <- function(title, body = NULL) {
     paste0(
       yaml_header(title),
       "\n",
@@ -681,7 +827,7 @@ create_project_skeleton <- function(
       "```{r}\n",
       "# packages and setup here\n",
       "```\n\n",
-      if (is.null(codebook)) "" else codebook,
+      if (is.null(body)) "" else body,
       "# Session info\n",
       "```{r}\n",
       "sessionInfo()\n",
@@ -712,6 +858,19 @@ create_project_skeleton <- function(
       codebook,
       fixed = TRUE
     )
+    # where analysis.qmd reads data and writes its outputs, relative to its
+    # own folder
+    analysis <- analysis_section
+    analysis_tokens <- c(
+      "@@PROCESSED_REL@@" = rel_path(code_dir, P("data/processed", s)),
+      "@@PLOTS_REL@@" = rel_path(code_dir, P("data/outputs/plots", s)),
+      "@@MODELS_REL@@" = rel_path(code_dir, P("data/outputs/fitted_models", s)),
+      "@@RESULTS_REL@@" = rel_path(code_dir, P("data/outputs/results", s)),
+      "@@DATA_STEM@@" = paste0(if (multi) paste0("study-", sub("^study_", "", s), "_"), "stage-processed")
+    )
+    for (tok in names(analysis_tokens)) {
+      analysis <- gsub(tok, analysis_tokens[[tok]], analysis, fixed = TRUE)
+    }
     for (f in c("processing", "analysis")) {
       rel <- paste0(code_dir, "/", f, ".qmd")
       qmd_files <- c(qmd_files, rel)
@@ -719,7 +878,7 @@ create_project_skeleton <- function(
         join(project_root, rel),
         qmd_header(
           paste0(prefix, f),
-          codebook = if (f == "processing") codebook
+          body = if (f == "processing") codebook else analysis
         )
       )
     }
@@ -802,7 +961,7 @@ create_project_skeleton <- function(
     "",
     "library(psychdsish)",
     "",
-    'style_all_files(root = "../")',
+    'style_all_files(project_root = "../")',
     "",
     "```",
     sep = "\n"
@@ -829,7 +988,7 @@ create_project_skeleton <- function(
   #   "library(knitr)",
   #   "library(kableExtra)",
   #   "",
-  #   "res <- check_unused_dependencies(root = '../')",
+  #   "res <- check_unused_dependencies(project_root = '../')",
   #   "",
   #   "res |>",
   #   "  kable() |>",
@@ -865,7 +1024,7 @@ create_project_skeleton <- function(
   #   "library(knitr)",
   #   "library(kableExtra)",
   #   "",
-  #   "res <- check_unused_objects(root = '../')",
+  #   "res <- check_unused_objects(project_root = '../')",
   #   "",
   #   "res |>",
   #   "  kable() |>",
@@ -875,6 +1034,9 @@ create_project_skeleton <- function(
   #   sep = "\n"
   # )
   # write_if_absent(tools_unused_objects_qmd_path, tools_unused_objects_qmd_text)
+
+  # --- Git repository ---
+  git_note <- if (isTRUE(git)) init_git_repo(project_root) else ""
 
   # return a summary
   created <- do.call(rbind, log)
@@ -891,8 +1053,44 @@ create_project_skeleton <- function(
     if (n("skipped") > 0) {
       msg <- paste0(msg, " (use overwrite = TRUE to replace them)")
     }
-    message(msg, ".")
+    message(msg, ".", git_note)
   }
 
   invisible(created)
+}
+
+# make the project a Git repository with an initial commit; returns a note
+# for the summary message
+init_git_repo <- function(project_root) {
+  if (!nzchar(Sys.which("git"))) {
+    warning("`git = TRUE` but Git is not installed, so no repository was created. Install it from https://git-scm.com.", call. = FALSE)
+    return("")
+  }
+  git <- function(...) {
+    suppressWarnings(system2(
+      "git",
+      c("-C", shQuote(project_root), ...),
+      stdout = TRUE,
+      stderr = TRUE
+    ))
+  }
+  inside <- git("rev-parse", "--is-inside-work-tree")
+  if (is.null(attr(inside, "status")) && identical(inside, "true")) {
+    return(" The project is already in a Git repository, so none was created.")
+  }
+  init <- git("init", "-q")
+  if (!is.null(attr(init, "status"))) {
+    warning("Could not create a Git repository: ", paste(init, collapse = " "), call. = FALSE)
+    return("")
+  }
+  git("add", "-A")
+  commit <- git("commit", "-q", "-m", shQuote("Create project skeleton with psychdsish"))
+  if (!is.null(attr(commit, "status"))) {
+    return(paste0(
+      " Created a Git repository, but could not commit the files (",
+      "has Git been told your name and email? See https://happygitwithr.com/hello-git). ",
+      "Commit them yourself before adding raw data."
+    ))
+  }
+  " Created a Git repository and committed the files."
 }

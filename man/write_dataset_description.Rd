@@ -8,6 +8,7 @@ write_dataset_description(
   project_root,
   name = NULL,
   description = NULL,
+  use_citation = TRUE,
   quiet = FALSE
 )
 }
@@ -22,12 +23,21 @@ an existing \code{dataset_description.json}, or the project folder's name.}
 Defaults to the description in an existing file, or a placeholder to
 complete by hand.}
 
+\item{use_citation}{Logical. If \code{TRUE} (default), the psych-DS
+recommended fields \code{author}, \code{license}, \code{url}, \code{identifier} (the DOI),
+and \code{keywords} are filled in from the project's \code{CITATION.cff} and
+\code{LICENSE} files, skipping values that are still template placeholders.
+They are refreshed on every run, so \code{CITATION.cff} stays the one place to
+edit them. The title and abstract in \code{CITATION.cff} are also used as
+defaults for \code{name} and \code{description}.}
+
 \item{quiet}{Logical. If \code{FALSE} (default), a one-line summary is printed
 as a message.}
 }
 \value{
-(Invisibly) a list with \code{path}, \code{name}, \code{description}, and \code{variables}
-(the variable names written).
+(Invisibly) a list with \code{path}, \code{name}, \code{description}, \code{variables}
+(the variable names written), \code{undocumented} (columns added without a
+codebook entry), and \code{dropped} (codebook variables left out).
 }
 \description{
 Creates or updates \code{dataset_description.json} in the project root, which
@@ -50,8 +60,20 @@ mapping the codebook's \code{variable}, \code{description}, and \code{units} col
 field for it. Where the same variable appears in more than one codebook,
 the first description is used.
 
+psych-DS requires \code{variableMeasured} to list every column of every
+\verb{*_data.csv} file under \verb{data/}, and no other variables. Columns that no
+codebook describes are therefore added with a "TO BE COMPLETED MANUALLY"
+description, and codebook variables that are not a column of any
+\verb{*_data.csv} file (e.g., because the data are stored as \code{.xlsx}) are left
+out; both are reported in a message. Numeric ranges in the codebook's
+\code{values} column, e.g., "1 to 7", are written as \code{minValue} and \code{maxValue}.
+
+psych-DS expects a single \verb{data/} folder at the project root, so projects
+created with \code{layout = "by_study"} cannot be fully psych-DS compliant; a
+warning says so. Use \code{layout = "by_type"} instead.
+
 Fields that the file already contains and that this function does not
-write (e.g., \code{author} or \code{license}) are kept.
+write (e.g., \code{funder}) are kept.
 
 Data file names in the templates follow the psych-DS convention of
 \code{key-value} pairs ending in \verb{_data}, e.g.,

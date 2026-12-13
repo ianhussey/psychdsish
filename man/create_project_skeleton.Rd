@@ -2,7 +2,7 @@
 % Please edit documentation in R/create_project_skeleton.R
 \name{create_project_skeleton}
 \alias{create_project_skeleton}
-\title{Create an opinionated project directory skeleton following psych-ds-ish standard}
+\title{Create a psych-DS-ish project skeleton}
 \usage{
 create_project_skeleton(
   project_root,
@@ -11,6 +11,10 @@ create_project_skeleton(
   quarto_yml = TRUE,
   studies = 1,
   layout = c("by_study", "by_type"),
+  title = NULL,
+  authors = getOption("psychdsish.authors"),
+  license = getOption("psychdsish.license", "CC-BY-4.0"),
+  git = FALSE,
   quiet = FALSE
 )
 }
@@ -48,9 +52,40 @@ code are the same as in a single-study project (e.g., \verb{../data/raw/}).
 code gain a level (e.g., \verb{../../data/raw/study_1/}).
 }
 
+psych-DS expects a single \verb{data/} folder at the project root, so only
+the \code{"by_type"} layout can be fully psych-DS compliant.
+
 In both layouts, \verb{reports/} and \verb{tools/} are shared by all studies at
 the project root. Re-running with a larger \code{studies} adds the new
 studies' folders and \code{.qmd} files without changing existing files.}
+
+\item{title}{Character scalar or \code{NULL} (default). The project's title,
+written into the README heading, \code{CITATION.cff}, and the
+\code{write_dataset_description()} call in \code{processing.qmd}. If \code{NULL}, these
+keep a placeholder to replace by hand.}
+
+\item{authors}{The project's authors, in order: a character vector of
+names (e.g., \code{c("Ian Hussey", "Jane Doe")}, with the last word taken as
+the family name), or a \code{\link[utils:person]{utils::person()}} object, which can include an
+ORCID as \code{comment = c(ORCID = "0000-0001-8906-7559")}. Written into
+\code{CITATION.cff}, the \code{author} field of each \code{.qmd} file, and the README's
+suggested citation. Defaults to the \code{psychdsish.authors} option, so a
+lab can set it once in \code{.Rprofile}; if that is not set, placeholders are
+written.}
+
+\item{license}{Character. The licence for the project, as an SPDX
+identifier: \code{"CC-BY-4.0"} (default), \code{"CC0-1.0"} (common for data), or
+\code{"MIT"} (common for code). Written to \code{LICENSE}, \code{CITATION.cff}, and the
+README. Defaults to the \code{psychdsish.license} option if set.}
+
+\item{git}{Logical. If \code{TRUE}, the project is made a Git repository and
+its files are committed, so that \code{\link[=validator]{validator()}} can check from the start
+that raw data are not changed after they are committed. Nothing is done
+if the project is already inside a Git repository. Requires Git
+(\url{https://git-scm.com}); if the commit fails, e.g., because Git does not
+yet know your name and email, the repository is still created and the
+message says how to commit. Defaults to \code{FALSE}. Without Git, use
+\code{\link[=lock_raw_data]{lock_raw_data()}} to detect changes to the raw data.}
 
 \item{quiet}{Logical. If \code{FALSE} (default), a one-line summary of what was
 created, overwritten, or skipped is printed as a message.}
@@ -72,7 +107,9 @@ research project. The layout is loosely inspired by the
 \href{https://psych-ds.github.io/}{psych-DS} specification, but is \strong{not}
 fully psych-DS compliant. It adds extra conventions for reproducibility
 and common analysis workflows, including Quarto file templates and
-a \code{.gitignore} file. It does not comply with psych-ds's .json requirement.
+a \code{.gitignore} file. psych-DS's \code{dataset_description.json} is optional
+rather than required: \code{\link[=write_dataset_description]{write_dataset_description()}} generates it from the
+codebooks.
 }
 \details{
 The created structure is designed to separate raw data, processed data,
@@ -104,7 +141,7 @@ so that they are tracked by Git.
 
 The following files are created (if not already present):
 \itemize{
-\item \code{LICENSE} - CC BY 4.0 license text
+\item \code{LICENSE} - the licence chosen with \code{license} (CC BY 4.0 by default)
 \item \code{README.md} - skeleton README describing project aims and structure
 \item \verb{<project_name>.Rproj} - RStudio project file that does not save or
 restore the workspace (if \code{rproj = TRUE})
@@ -113,11 +150,17 @@ render, in order, when the whole project is rendered (processing
 before analysis) (if \code{quarto_yml = TRUE})
 \item \code{CITATION.cff} - citation metadata template; GitHub uses it to show
 a "Cite this repository" button
+\item \code{.psychdsignore} - lists the files that psych-DS validators should
+not check (code, documents, codebooks, outputs), as the psych-DS
+specification recommends
 \item \code{.gitignore} - ignores R history, session data, caches, temp files,
 OS-specific clutter, and large output directories
-\item \code{code/analysis.qmd} - Quarto analysis template with metadata, setup
-chunk, and \code{sessionInfo()} chunk
-\item \code{code/processing.qmd} - Quarto processing template (same structure)
+\item \code{code/analysis.qmd} - Quarto analysis template with metadata, a
+setup chunk, a chunk that reads the processed data, examples of saving
+plots, fitted models, and results tables to \verb{data/outputs/}, and a
+\code{sessionInfo()} chunk
+\item \code{code/processing.qmd} - Quarto processing template with the same
+structure, and a chunk that creates a codebook for the processed data
 \item \code{tools/project_creator.qmd} - re-runs \code{create_project_skeleton()}
 from within the project, with an optional (not evaluated by default)
 chunk calling \code{delete_project_skeleton()} for testing
@@ -141,6 +184,16 @@ project <- file.path(tempdir(), "my_project")
 create_project_skeleton(project)
 list.files(project, all.files = TRUE)
 
+# Fill in the title, authors, and licence instead of placeholders
+with_metadata <- file.path(tempdir(), "with_metadata")
+create_project_skeleton(
+  with_metadata,
+  title = "Stroop replication",
+  authors = person("Ian", "Hussey", comment = c(ORCID = "0000-0001-8906-7559")),
+  license = "CC0-1.0"
+)
+cat(readLines(file.path(with_metadata, "CITATION.cff")), sep = "\n")
+
 # Running it again skips existing files, unless overwrite = TRUE
 create_project_skeleton(project)
 
@@ -152,7 +205,7 @@ create_project_skeleton(two_studies, studies = 2)
 by_type <- file.path(tempdir(), "two_studies_by_type")
 create_project_skeleton(by_type, studies = 2, layout = "by_type")
 
-unlink(c(project, two_studies, by_type), recursive = TRUE)
+unlink(c(project, with_metadata, two_studies, by_type), recursive = TRUE)
 
 }
 \seealso{
