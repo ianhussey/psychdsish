@@ -107,6 +107,9 @@ codebooks no longer contain the "TO BE COMPLETED MANUALLY"
 placeholders written by the codebook chunk in
 \code{code/processing.qmd}. Undocumented raw data is a warning rather
 than a failure.
+\item \strong{Large files} (reported as \code{"WARN"}) — No file is over 50 MB,
+the size at which GitHub starts warning (it rejects files over
+100 MB), unless git ignores it.
 \item \strong{Privacy check} (reported as \code{"WARN"}) — No \code{.csv} or \code{.tsv}
 data file has a column whose name suggests personal data, e.g.,
 the \code{IPAddress}, \code{LocationLatitude}, and \code{RecipientEmail} columns

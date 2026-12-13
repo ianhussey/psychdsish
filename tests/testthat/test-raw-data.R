@@ -94,3 +94,25 @@ test_that("git = TRUE creates a repository with the files committed", {
   # running it again does not create a second repository
   expect_message(create_project_skeleton(root, git = TRUE), "already in a Git repository")
 })
+
+test_that("validator warns about files too large for GitHub", {
+  root <- file.path(tempdir(), paste0("psychdsish_large_", sample.int(1e6, 1)))
+  create_project_skeleton(root, quiet = TRUE)
+  on.exit(unlink(root, recursive = TRUE, force = TRUE), add = TRUE)
+  test <- "No files too large for GitHub (50 MB)"
+  expect_false(test %in% warned_tests(validator(project_root = root)))
+
+  # a small threshold, so the test does not need a 50 MB file
+  old <- options(psychdsish.large_file_mb = 0.05)
+  on.exit(options(old), add = TRUE)
+  writeLines(strrep("x", 60000), file.path(root, "data", "outputs", "fitted_models", "fit.rds"))
+  res <- validator(project_root = root)
+  expect_true(test %in% warned_tests(res))
+  expect_match(res$`Details / Guidance`[res$Test == test], "data/outputs/fitted_models/fit.rds", fixed = TRUE)
+
+  # ignored by git: not committed, so not a problem
+  skip_if(!nzchar(Sys.which("git")), "Git is not installed")
+  system2("git", c("-C", shQuote(root), "init", "-q"))
+  res <- validator(project_root = root)
+  expect_false(test %in% warned_tests(res))
+})

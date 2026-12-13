@@ -74,6 +74,9 @@
 #'         placeholders written by the codebook chunk in
 #'         `code/processing.qmd`. Undocumented raw data is a warning rather
 #'         than a failure.
+#'   \item **Large files** (reported as `"WARN"`) — No file is over 50 MB,
+#'         the size at which GitHub starts warning (it rejects files over
+#'         100 MB), unless git ignores it.
 #'   \item **Privacy check** (reported as `"WARN"`) — No `.csv` or `.tsv`
 #'         data file has a column whose name suggests personal data, e.g.,
 #'         the `IPAddress`, `LocationLatitude`, and `RecipientEmail` columns
@@ -815,6 +818,36 @@ validator <- function(
       }
     }
   }
+
+  # Files too large for GitHub: it warns above 50 MB and rejects files
+  # above 100 MB. Files ignored by git are not committed, so they are fine.
+  large_test <- "No files too large for GitHub (50 MB)"
+  limit_mb <- getOption("psychdsish.large_file_mb", 50)
+  all_files <- all_paths[fs::is_file(all_paths)]
+  sizes <- as.numeric(fs::file_size(all_files))
+  large <- all_files[!is.na(sizes) & sizes > limit_mb * 1024^2]
+  if (length(large) && in_git) {
+    ignored <- git("check-ignore", "--", shQuote(rel(large)))
+    large <- large[!rel(large) %in% ignored]
+  }
+  results <- dplyr::bind_rows(
+    results,
+    mk_warn(
+      large_test,
+      length(large) == 0,
+      if (length(large)) {
+        mb <- round(as.numeric(fs::file_size(large)) / 1024^2)
+        paste0(
+          "Large files: ",
+          paste0(rel(large), " (", mb, " MB)", collapse = "; "),
+          ". GitHub warns about files over 50 MB and rejects files over 100 MB. ",
+          "Store them elsewhere (e.g., OSF) and add them to .gitignore, or use Git LFS (https://git-lfs.com)."
+        )
+      } else {
+        ""
+      }
+    )
+  )
 
   # Rendered .html files are newer than their .qmd
   html_test <- "Rendered .html files are up to date with their .qmd"
