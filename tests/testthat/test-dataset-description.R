@@ -64,7 +64,7 @@ test_that("write_dataset_description updates a file without losing other fields"
   # a field psychdsish does not write
   path <- file.path(root, "dataset_description.json")
   json <- jsonlite::read_json(path)
-  json$license <- "CC-BY-4.0"
+  json$funder <- "Swiss National Science Foundation"
   jsonlite::write_json(json, path, pretty = TRUE, auto_unbox = TRUE)
 
   # a second codebook, and no name/description given
@@ -76,7 +76,7 @@ test_that("write_dataset_description updates a file without losing other fields"
   res <- write_dataset_description(root, quiet = TRUE)
 
   json <- jsonlite::read_json(path)
-  expect_equal(json$license, "CC-BY-4.0")
+  expect_equal(json$funder, "Swiss National Science Foundation")
   expect_equal(json$name, "Study")
   expect_equal(json$description, "Demo")
   expect_setequal(res$variables, c("id", "age"))
@@ -258,6 +258,130 @@ test_that("the psych-DS checks work in a by_study project, where data/ is not at
     "Data files are documented in dataset_description.json (psych-DS)"
   )
 
-  write_dataset_description(root, name = "Two studies", description = "Demo", quiet = TRUE)
+  # psych-DS expects data/ at the root, so a by-study project is warned about
+  expect_warning(
+    write_dataset_description(root, name = "Two studies", description = "Demo", quiet = TRUE),
+    "by_type"
+  )
   expect_length(warned_tests(validator(project_root = root)), 0)
+})
+
+# psych-DS requirements beyond the codebooks
+
+test_that("write_dataset_description lists exactly the columns of the *_data.csv files", {
+  root <- file.path(tempdir(), paste0("psychdsish_json_cols_", sample.int(1e6, 1)))
+  create_project_skeleton(root, quiet = TRUE)
+  on.exit(unlink(root, recursive = TRUE, force = TRUE), add = TRUE)
+  raw <- file.path(root, "data", "raw")
+  processed <- file.path(root, "data", "processed")
+
+  write.csv(data.frame(id = 1:2, rt = c(250, 300)), file.path(processed, "stage-processed_data.csv"), row.names = FALSE)
+  # raw data without a codebook
+  write.csv(data.frame(id = 1:2, ip = c("a", "b")), file.path(raw, "stage-raw_data.csv"), row.names = FALSE)
+  make_codebook(
+    processed,
+    "stage-processed",
+    data.frame(
+      variable = c("id", "rt", "old_variable"),
+      description = c("Identifier", "Response time", "No longer in the data"),
+      units = c("none", "ms", "none"),
+      coding = "none",
+      values = c("1 to 2", "250 to 300", "a; b")
+    )
+  )
+
+  expect_message(
+    res <- write_dataset_description(root, name = "S", description = "D"),
+    "placeholder description: ip"
+  )
+  expect_setequal(res$variables, c("id", "rt", "ip"))
+  expect_equal(res$undocumented, "ip")
+  expect_equal(res$dropped, "old_variable")
+
+  json <- jsonlite::read_json(file.path(root, "dataset_description.json"))
+  rt <- json$variableMeasured[[2]]
+  expect_equal(rt$minValue, 250)
+  expect_equal(rt$maxValue, 300)
+  expect_null(json$variableMeasured[[1]]$values)
+
+  # what write_dataset_description() writes passes the validator's check
+  res <- validator(project_root = root)
+  expect_false("dataset_description.json meets the psych-DS requirements" %in% warned_tests(res))
+
+  # a new column in the data makes it out of date
+  write.csv(data.frame(id = 1, rt = 2, accuracy = 1), file.path(processed, "stage-processed_data.csv"), row.names = FALSE)
+  res <- validator(project_root = root)
+  expect_true("dataset_description.json meets the psych-DS requirements" %in% warned_tests(res))
+  expect_match(
+    res$`Details / Guidance`[res$Test == "dataset_description.json meets the psych-DS requirements"],
+    "accuracy",
+    fixed = TRUE
+  )
+})
+
+test_that("write_dataset_description fills recommended fields from CITATION.cff", {
+  root <- file.path(tempdir(), paste0("psychdsish_json_cff_", sample.int(1e6, 1)))
+  create_project_skeleton(root, quiet = TRUE)
+  on.exit(unlink(root, recursive = TRUE, force = TRUE), add = TRUE)
+  make_codebook(
+    file.path(root, "data", "processed"),
+    "stage-processed",
+    data.frame(variable = "id", description = "Identifier", units = "none", coding = "none")
+  )
+
+  # the template's placeholders are skipped, but its licence is used
+  write_dataset_description(root, quiet = TRUE)
+  json <- jsonlite::read_json(file.path(root, "dataset_description.json"))
+  expect_equal(json$license, "https://creativecommons.org/licenses/by/4.0/")
+  expect_null(json$author)
+  expect_null(json$url)
+  expect_equal(json$name, basename(root))
+
+  writeLines(
+    c(
+      "cff-version: 1.2.0",
+      "message: Cite this",
+      "title: Stroop replication",
+      "abstract: Data from a Stroop task.",
+      "authors:",
+      "  - family-names: Hussey",
+      "    given-names: Ian",
+      "    orcid: https://orcid.org/0000-0001-8906-7559",
+      "  - name: The Lab",
+      "license: CC0-1.0",
+      "repository-code: https://github.com/example/stroop",
+      "doi: 10.5281/zenodo.123",
+      "keywords:",
+      "  - stroop",
+      "  - replication"
+    ),
+    file.path(root, "CITATION.cff")
+  )
+  file.remove(file.path(root, "dataset_description.json"))
+  res <- write_dataset_description(root, quiet = TRUE)
+  json <- jsonlite::read_json(file.path(root, "dataset_description.json"))
+  expect_equal(json$name, "Stroop replication")
+  expect_equal(json$description, "Data from a Stroop task.")
+  expect_equal(json$author[[1]]$familyName, "Hussey")
+  expect_equal(json$author[[1]]$identifier, "https://orcid.org/0000-0001-8906-7559")
+  expect_equal(json$author[[2]]$name, "The Lab")
+  expect_equal(json$license, "https://creativecommons.org/publicdomain/zero/1.0/")
+  expect_equal(json$url, "https://github.com/example/stroop")
+  expect_equal(json$identifier, "https://doi.org/10.5281/zenodo.123")
+  expect_equal(unlist(json$keywords), c("stroop", "replication"))
+
+  # turned off
+  file.remove(file.path(root, "dataset_description.json"))
+  write_dataset_description(root, use_citation = FALSE, quiet = TRUE)
+  json <- jsonlite::read_json(file.path(root, "dataset_description.json"))
+  expect_null(json$author)
+  expect_null(json$license)
+})
+
+test_that("the skeleton includes a .psychdsignore", {
+  root <- file.path(tempdir(), paste0("psychdsish_ignore_", sample.int(1e6, 1)))
+  create_project_skeleton(root, quiet = TRUE)
+  on.exit(unlink(root, recursive = TRUE, force = TRUE), add = TRUE)
+  ignore <- readLines(file.path(root, ".psychdsignore"))
+  expect_true(all(c("code/", "outputs/", "*_codebook.*") %in% ignore))
 })

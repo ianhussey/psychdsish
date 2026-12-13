@@ -5,7 +5,9 @@
 #' [psych-DS](https://psych-ds.github.io/) specification, but is **not**
 #' fully psych-DS compliant. It adds extra conventions for reproducibility
 #' and common analysis workflows, including Quarto file templates and
-#' a `.gitignore` file. It does not comply with psych-ds's .json requirement.
+#' a `.gitignore` file. psych-DS's `dataset_description.json` is optional
+#' rather than required: [write_dataset_description()] generates it from the
+#' codebooks.
 #'
 #' The created structure is designed to separate raw data, processed data,
 #' analysis code, outputs, and documentation, while including sensible
@@ -36,6 +38,9 @@
 #'   * `"by_type"`: one subfolder per study inside each folder, e.g.,
 #'     `code/study_1/processing.qmd` and `data/raw/study_1/`. Paths in the
 #'     code gain a level (e.g., `../../data/raw/study_1/`).
+#'
+#'   psych-DS expects a single `data/` folder at the project root, so only
+#'   the `"by_type"` layout can be fully psych-DS compliant.
 #'
 #'   In both layouts, `reports/` and `tools/` are shared by all studies at
 #'   the project root. Re-running with a larger `studies` adds the new
@@ -78,6 +83,8 @@
 #'     before analysis) (if `quarto_yml = TRUE`)
 #'   \item `CITATION.cff` - citation metadata template; GitHub uses it to show
 #'     a "Cite this repository" button
+#'   \item `.psychdsignore` - lists the files that the official psych-DS
+#'     validator should not check (code, documents, codebooks, outputs)
 #'   \item `.gitignore` - ignores R history, session data, caches, temp files,
 #'     OS-specific clutter, and large output directories
 #'   \item `code/analysis.qmd` - Quarto analysis template with metadata, setup
@@ -459,6 +466,37 @@ create_project_skeleton <- function(
     sep = "\n"
   )
   write_if_absent(gitattributes_path, gitattributes_text)
+
+  # --- .psychdsignore ---
+  # files the psych-DS validator should skip: it checks data/**/*_data.csv
+  # and dataset_description.json, and reports everything else as unchecked
+  psychdsignore_path <- join(project_root, ".psychdsignore")
+  psychdsignore_text <- paste(
+    c(
+      "# Files and folders the psych-DS validator should ignore (.gitignore syntax).",
+      "# psych-DS checks the data files (data/**/*_data.csv) and",
+      "# dataset_description.json; the rest of the project is listed here.",
+      "code/",
+      "methods/",
+      "preregistration/",
+      "reports/",
+      "tools/",
+      "outputs/",
+      "*_codebook.*",
+      ".gitkeep",
+      ".gitignore",
+      ".gitattributes",
+      ".Rproj.user/",
+      ".quarto/",
+      "*.Rproj",
+      "_quarto.yml",
+      "CITATION.cff",
+      "LICENSE",
+      "README.md"
+    ),
+    collapse = "\n"
+  )
+  write_if_absent(psychdsignore_path, psychdsignore_text)
 
   # --- _quarto.yml ---
   # defines the files rendered by `quarto render` and the order they run in

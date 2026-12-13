@@ -48,6 +48,9 @@ code are the same as in a single-study project (e.g., \verb{../data/raw/}).
 code gain a level (e.g., \verb{../../data/raw/study_1/}).
 }
 
+psych-DS expects a single \verb{data/} folder at the project root, so only
+the \code{"by_type"} layout can be fully psych-DS compliant.
+
 In both layouts, \verb{reports/} and \verb{tools/} are shared by all studies at
 the project root. Re-running with a larger \code{studies} adds the new
 studies' folders and \code{.qmd} files without changing existing files.}
@@ -72,7 +75,9 @@ research project. The layout is loosely inspired by the
 \href{https://psych-ds.github.io/}{psych-DS} specification, but is \strong{not}
 fully psych-DS compliant. It adds extra conventions for reproducibility
 and common analysis workflows, including Quarto file templates and
-a \code{.gitignore} file. It does not comply with psych-ds's .json requirement.
+a \code{.gitignore} file. psych-DS's \code{dataset_description.json} is optional
+rather than required: \code{\link[=write_dataset_description]{write_dataset_description()}} generates it from the
+codebooks.
 }
 \details{
 The created structure is designed to separate raw data, processed data,
@@ -113,6 +118,8 @@ render, in order, when the whole project is rendered (processing
 before analysis) (if \code{quarto_yml = TRUE})
 \item \code{CITATION.cff} - citation metadata template; GitHub uses it to show
 a "Cite this repository" button
+\item \code{.psychdsignore} - lists the files that the official psych-DS
+validator should not check (code, documents, codebooks, outputs)
 \item \code{.gitignore} - ignores R history, session data, caches, temp files,
 OS-specific clutter, and large output directories
 \item \code{code/analysis.qmd} - Quarto analysis template with metadata, setup

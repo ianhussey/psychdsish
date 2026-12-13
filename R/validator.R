@@ -5,7 +5,8 @@
 #' [psych-DS](https://psych-ds.github.io/) specification, but is **not**
 #' fully psych-DS compliant. It adds extra conventions for reproducibility
 #' and common analysis workflows, including Quarto file templates and
-#' a `.gitignore` file. It does not comply with psych-ds's .json requirement.
+#' a `.gitignore` file. psych-DS's `dataset_description.json` is optional:
+#' its absence is a warning rather than a failure.
 #'
 #' @param project_root Character scalar. Path to the project root directory.
 #'   Defaults to `"../"`. The path is normalized internally.
@@ -69,7 +70,9 @@
 #'         are described in `dataset_description.json` rather than only in a
 #'         `.csv`/`.xlsx` codebook (see [write_dataset_description()]); and
 #'         every codebook or `.json` under `data/` can be matched to the data
-#'         file it describes.
+#'         file it describes; and, if there is a `dataset_description.json`,
+#'         it has the fields psych-DS requires and its `variableMeasured`
+#'         lists exactly the columns of the `*_data.csv` files.
 #' }
 #'
 #' Checks that cannot be run are reported as `"SKIP"` rather than `"PASS"`,
@@ -1098,6 +1101,28 @@ validator <- function(
         )
       )
     }
+  }
+
+  # dataset_description.json is optional, but when present it should be one
+  # the psych-DS validator accepts
+  if (fs::file_exists(dd_path)) {
+    dd_problems <- psychds_json_problems(project_root)
+    results <- dplyr::bind_rows(
+      results,
+      mk_warn(
+        "dataset_description.json meets the psych-DS requirements",
+        length(dd_problems) == 0,
+        if (length(dd_problems)) {
+          paste0(
+            paste(dd_problems, collapse = "; "),
+            ". Re-run psychdsish::write_dataset_description() to regenerate it ",
+            "from the codebooks and data files."
+          )
+        } else {
+          ""
+        }
+      )
+    )
   }
 
   # --- 6) Present results ---

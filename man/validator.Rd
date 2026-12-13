@@ -49,7 +49,8 @@ of structural and file-placement rules. The layout is loosely inspired by the
 \href{https://psych-ds.github.io/}{psych-DS} specification, but is \strong{not}
 fully psych-DS compliant. It adds extra conventions for reproducibility
 and common analysis workflows, including Quarto file templates and
-a \code{.gitignore} file. It does not comply with psych-ds's .json requirement.
+a \code{.gitignore} file. psych-DS's \code{dataset_description.json} is optional:
+its absence is a warning rather than a failure.
 }
 \details{
 The project's layout is detected from its folders: multi-study "by study"
@@ -100,7 +101,9 @@ the psych-DS convention of \code{key-value} pairs ending in \verb{_data}
 are described in \code{dataset_description.json} rather than only in a
 \code{.csv}/\code{.xlsx} codebook (see \code{\link[=write_dataset_description]{write_dataset_description()}}); and
 every codebook or \code{.json} under \verb{data/} can be matched to the data
-file it describes.
+file it describes; and, if there is a \code{dataset_description.json},
+it has the fields psych-DS requires and its \code{variableMeasured}
+lists exactly the columns of the \verb{*_data.csv} files.
 }
 
 Checks that cannot be run are reported as \code{"SKIP"} rather than \code{"PASS"},
