@@ -11,6 +11,9 @@ create_project_skeleton(
   quarto_yml = TRUE,
   studies = 1,
   layout = c("by_study", "by_type"),
+  title = NULL,
+  authors = getOption("psychdsish.authors"),
+  license = getOption("psychdsish.license", "CC-BY-4.0"),
   quiet = FALSE
 )
 }
@@ -54,6 +57,25 @@ the \code{"by_type"} layout can be fully psych-DS compliant.
 In both layouts, \verb{reports/} and \verb{tools/} are shared by all studies at
 the project root. Re-running with a larger \code{studies} adds the new
 studies' folders and \code{.qmd} files without changing existing files.}
+
+\item{title}{Character scalar or \code{NULL} (default). The project's title,
+written into the README heading, \code{CITATION.cff}, and the
+\code{write_dataset_description()} call in \code{processing.qmd}. If \code{NULL}, these
+keep a placeholder to replace by hand.}
+
+\item{authors}{The project's authors, in order: a character vector of
+names (e.g., \code{c("Ian Hussey", "Jane Doe")}, with the last word taken as
+the family name), or a \code{\link[utils:person]{utils::person()}} object, which can include an
+ORCID as \code{comment = c(ORCID = "0000-0001-8906-7559")}. Written into
+\code{CITATION.cff}, the \code{author} field of each \code{.qmd} file, and the README's
+suggested citation. Defaults to the \code{psychdsish.authors} option, so a
+lab can set it once in \code{.Rprofile}; if that is not set, placeholders are
+written.}
+
+\item{license}{Character. The licence for the project, as an SPDX
+identifier: \code{"CC-BY-4.0"} (default), \code{"CC0-1.0"} (common for data), or
+\code{"MIT"} (common for code). Written to \code{LICENSE}, \code{CITATION.cff}, and the
+README. Defaults to the \code{psychdsish.license} option if set.}
 
 \item{quiet}{Logical. If \code{FALSE} (default), a one-line summary of what was
 created, overwritten, or skipped is printed as a message.}
@@ -109,7 +131,7 @@ so that they are tracked by Git.
 
 The following files are created (if not already present):
 \itemize{
-\item \code{LICENSE} - CC BY 4.0 license text
+\item \code{LICENSE} - the licence chosen with \code{license} (CC BY 4.0 by default)
 \item \code{README.md} - skeleton README describing project aims and structure
 \item \verb{<project_name>.Rproj} - RStudio project file that does not save or
 restore the workspace (if \code{rproj = TRUE})
@@ -149,6 +171,16 @@ project <- file.path(tempdir(), "my_project")
 create_project_skeleton(project)
 list.files(project, all.files = TRUE)
 
+# Fill in the title, authors, and licence instead of placeholders
+with_metadata <- file.path(tempdir(), "with_metadata")
+create_project_skeleton(
+  with_metadata,
+  title = "Stroop replication",
+  authors = person("Ian", "Hussey", comment = c(ORCID = "0000-0001-8906-7559")),
+  license = "CC0-1.0"
+)
+cat(readLines(file.path(with_metadata, "CITATION.cff")), sep = "\n")
+
 # Running it again skips existing files, unless overwrite = TRUE
 create_project_skeleton(project)
 
@@ -160,7 +192,7 @@ create_project_skeleton(two_studies, studies = 2)
 by_type <- file.path(tempdir(), "two_studies_by_type")
 create_project_skeleton(by_type, studies = 2, layout = "by_type")
 
-unlink(c(project, two_studies, by_type), recursive = TRUE)
+unlink(c(project, with_metadata, two_studies, by_type), recursive = TRUE)
 
 }
 \seealso{

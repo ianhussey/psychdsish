@@ -594,3 +594,80 @@ test_that("validator ignores hidden and tool-generated directories (#4)", {
       failed_tests(validator(project_root = root, exclude_dirs = "scratch"))
   )
 })
+
+test_that("title, authors, and license replace the placeholders", {
+  root <- file.path(tempdir(), paste0("psychdsish_meta_", sample.int(1e6, 1)))
+  on.exit(unlink(root, recursive = TRUE, force = TRUE), add = TRUE)
+  create_project_skeleton(
+    root,
+    title = "Stroop \"replication\"",
+    authors = c(
+      person("Ian", "Hussey", comment = c(ORCID = "0000-0001-8906-7559")),
+      person("Jane", "Doe")
+    ),
+    license = "MIT",
+    quiet = TRUE
+  )
+
+  cff <- yaml::read_yaml(file.path(root, "CITATION.cff"))
+  expect_equal(cff$title, "Stroop \"replication\"")
+  expect_equal(cff$authors[[1]]$`family-names`, "Hussey")
+  expect_equal(cff$authors[[1]]$orcid, "https://orcid.org/0000-0001-8906-7559")
+  expect_equal(cff$authors[[2]]$`given-names`, "Jane")
+  expect_null(cff$authors[[2]]$orcid)
+  expect_equal(cff$license, "MIT")
+
+  expect_match(readLines(file.path(root, "LICENSE"))[1], "MIT License")
+  expect_match(paste(readLines(file.path(root, "LICENSE")), collapse = "\n"), "Ian Hussey, Jane Doe")
+  readme <- readLines(file.path(root, "README.md"))
+  expect_equal(readme[1], "# Stroop \"replication\"")
+  expect_true(any(grepl("^Hussey, I\\., & Doe, J\\. \\([0-9]{4}\\)\\. Stroop", readme)))
+  expect_true("MIT (see `LICENSE`)." %in% readme)
+  processing <- readLines(file.path(root, "code", "processing.qmd"))
+  expect_true("author: \"Ian Hussey, Jane Doe\"" %in% processing)
+  expect_true("  name = \"Stroop \\\"replication\\\"\"," %in% processing)
+
+  # the README placeholders that remain are still reported
+  res <- validator(project_root = root)
+  expect_match(
+    res$`Details / Guidance`[res$Test == "README has been customised (no template placeholders)"],
+    "Add aims",
+    fixed = TRUE
+  )
+
+  # metadata flows on into dataset_description.json
+  write.csv(data.frame(variable = "id", description = "Id", units = "none", coding = "none"),
+    file.path(root, "data", "processed", "stage-processed_codebook.csv"), row.names = FALSE)
+  write_dataset_description(root, quiet = TRUE)
+  json <- jsonlite::read_json(file.path(root, "dataset_description.json"))
+  expect_equal(json$name, "Stroop \"replication\"")
+  expect_equal(json$license, "https://opensource.org/licenses/MIT")
+  expect_equal(json$author[[2]]$familyName, "Doe")
+})
+
+test_that("authors can be plain names or come from an option, and bad input is refused", {
+  root <- file.path(tempdir(), paste0("psychdsish_meta2_", sample.int(1e6, 1)))
+  on.exit(unlink(root, recursive = TRUE, force = TRUE), add = TRUE)
+  withr_opts <- options(psychdsish.authors = c("Ada Lovelace", "Plato"), psychdsish.license = "CC0-1.0")
+  on.exit(options(withr_opts), add = TRUE)
+  create_project_skeleton(root, quiet = TRUE)
+  cff <- yaml::read_yaml(file.path(root, "CITATION.cff"))
+  expect_equal(cff$authors[[1]]$`given-names`, "Ada")
+  expect_equal(cff$authors[[2]]$`family-names`, "Plato")
+  expect_equal(cff$license, "CC0-1.0")
+  expect_match(readLines(file.path(root, "LICENSE"))[1], "CC0")
+
+  expect_error(create_project_skeleton(root, license = "GPL-3.0"), "`license` must be one of")
+  expect_error(create_project_skeleton(root, title = c("a", "b")), "`title`")
+  expect_error(create_project_skeleton(root, authors = 1), "`authors`")
+})
+
+test_that("the New Project wizard passes title, authors, and licence on", {
+  root <- file.path(tempdir(), paste0("psychdsish_wizard_meta_", sample.int(1e6, 1)))
+  on.exit(unlink(root, recursive = TRUE, force = TRUE), add = TRUE)
+  create_psychdsish_project(root, title = " My study ", authors = "Ian Hussey, Jane Doe", license = "CC0-1.0")
+  cff <- yaml::read_yaml(file.path(root, "CITATION.cff"))
+  expect_equal(cff$title, "My study")
+  expect_length(cff$authors, 2)
+  expect_equal(cff$license, "CC0-1.0")
+})

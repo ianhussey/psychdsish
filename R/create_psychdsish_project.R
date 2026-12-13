@@ -13,6 +13,13 @@
 #'   Passed to [create_project_skeleton()].
 #' @param layout Multi-study layout, `"by_study"` or `"by_type"`. Passed to
 #'   [create_project_skeleton()].
+#' @param title Project title, as text from the New Project wizard; empty
+#'   for a placeholder. Passed to [create_project_skeleton()].
+#' @param authors Authors, as comma-separated text from the New Project
+#'   wizard; empty for the `psychdsish.authors` option or a placeholder.
+#'   Passed to [create_project_skeleton()].
+#' @param license Licence, `"CC-BY-4.0"`, `"CC0-1.0"`, or `"MIT"`. Passed to
+#'   [create_project_skeleton()].
 #' @param ... Other inputs from the New Project wizard (ignored).
 #'
 #' @return (Invisibly) the `data.frame` returned by
@@ -21,7 +28,12 @@
 #' @examples
 #' # What RStudio runs for a new two-study project
 #' project <- file.path(tempdir(), "wizard_project")
-#' create_psychdsish_project(project, studies = "2")
+#' create_psychdsish_project(
+#'   project,
+#'   studies = "2",
+#'   title = "Stroop replication",
+#'   authors = "Ian Hussey, Jane Doe"
+#' )
 #' list.files(project)
 #' unlink(project, recursive = TRUE)
 #'
@@ -32,12 +44,18 @@ create_psychdsish_project <- function(
   quarto_yml = TRUE,
   studies = "1",
   layout = "by_study",
+  title = "",
+  authors = "",
+  license = "CC-BY-4.0",
   ...
 ) {
   studies_n <- suppressWarnings(as.integer(trimws(studies)))
   if (is.na(studies_n) || studies_n < 1) {
     stop("'Number of studies' must be a whole number of 1 or more.", call. = FALSE)
   }
+  title <- trimws(title %||% "")
+  authors <- trimws(strsplit(authors %||% "", ",", fixed = TRUE)[[1]])
+  authors <- authors[nzchar(authors)]
   dir.create(path, recursive = TRUE, showWarnings = FALSE)
   create_project_skeleton(
     project_root = path,
@@ -46,6 +64,9 @@ create_psychdsish_project <- function(
     quarto_yml = isTRUE(quarto_yml),
     studies = studies_n,
     layout = layout,
+    title = if (nzchar(title)) title,
+    authors = if (length(authors)) authors else getOption("psychdsish.authors"),
+    license = license,
     quiet = TRUE
   )
 }

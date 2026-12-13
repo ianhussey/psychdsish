@@ -23,3 +23,22 @@ Label: Multi-study layout (if more than 1 study)
 Fields: by_study, by_type
 Default: by_study
 Position: right
+
+Parameter: title
+Widget: TextInput
+Label: Project title (optional)
+Default:
+Position: left
+
+Parameter: authors
+Widget: TextInput
+Label: Authors, comma separated (optional)
+Default:
+Position: left
+
+Parameter: license
+Widget: SelectInput
+Label: Licence
+Fields: CC-BY-4.0, CC0-1.0, MIT
+Default: CC-BY-4.0
+Position: right

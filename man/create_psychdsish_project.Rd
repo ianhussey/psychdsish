@@ -9,6 +9,9 @@ create_psychdsish_project(
   quarto_yml = TRUE,
   studies = "1",
   layout = "by_study",
+  title = "",
+  authors = "",
+  license = "CC-BY-4.0",
   ...
 )
 }
@@ -23,6 +26,16 @@ checkbox in the New Project wizard.}
 Passed to \code{\link[=create_project_skeleton]{create_project_skeleton()}}.}
 
 \item{layout}{Multi-study layout, \code{"by_study"} or \code{"by_type"}. Passed to
+\code{\link[=create_project_skeleton]{create_project_skeleton()}}.}
+
+\item{title}{Project title, as text from the New Project wizard; empty
+for a placeholder. Passed to \code{\link[=create_project_skeleton]{create_project_skeleton()}}.}
+
+\item{authors}{Authors, as comma-separated text from the New Project
+wizard; empty for the \code{psychdsish.authors} option or a placeholder.
+Passed to \code{\link[=create_project_skeleton]{create_project_skeleton()}}.}
+
+\item{license}{Licence, \code{"CC-BY-4.0"}, \code{"CC0-1.0"}, or \code{"MIT"}. Passed to
 \code{\link[=create_project_skeleton]{create_project_skeleton()}}.}
 
 \item{...}{Other inputs from the New Project wizard (ignored).}
@@ -40,7 +53,12 @@ New Directory > psych-DS-ish Project} creates a project skeleton with
 \examples{
 # What RStudio runs for a new two-study project
 project <- file.path(tempdir(), "wizard_project")
-create_psychdsish_project(project, studies = "2")
+create_psychdsish_project(
+  project,
+  studies = "2",
+  title = "Stroop replication",
+  authors = "Ian Hussey, Jane Doe"
+)
 list.files(project)
 unlink(project, recursive = TRUE)
 
