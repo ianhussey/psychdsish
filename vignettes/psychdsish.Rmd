@@ -18,21 +18,31 @@ library(psychdsish)
 `psychdsish` helps you set up and check research projects that follow a
 standardised, reproducibility-friendly layout. The layout is loosely inspired
 by the [psych-DS](https://psych-ds.github.io/) data standard, but is
-deliberately *not* fully psych-DS compliant -- most notably it drops the JSON
-metadata requirement. Hence *psych-DS-ish*.
+deliberately *not* fully psych-DS compliant -- most notably the
+`dataset_description.json` metadata file is optional rather than required, and
+can be generated from the codebooks you fill in anyway. Hence *psych-DS-ish*.
 
 There are three things you will usually do:
 
 1. **Create** a project skeleton with `create_project_skeleton()`.
 2. **Validate** an existing project against the conventions with `validator()`.
-3. (rarely, and mainly for testing) **Delete** a skeleton with
-   `delete_project_skeleton()`.
+3. Optionally, **describe** the data in a psych-DS `dataset_description.json`
+   with `write_dataset_description()`.
+
+`delete_project_skeleton()` removes a skeleton again, mainly for testing.
+
+In RStudio, the first two have point-and-click versions: *File > New Project >
+New Directory > psych-DS-ish Project* creates a project, and *Addins >
+Validate psych-DS-ish project* validates the open one. Restart RStudio after
+installing the package so that they appear.
 
 ## Creating a project skeleton
 
 `create_project_skeleton()` writes an opinionated directory tree together with a
-`README`, a licence, a `.gitignore` with sensible defaults, and Quarto
-templates for processing and analysis code.
+`README`, a licence, a `CITATION.cff`, a `.gitignore` with sensible defaults,
+an RStudio project file, Quarto templates for processing and analysis code, and
+a `_quarto.yml` that renders them in order (`quarto::quarto_render()`, or
+*Build > Render Project* in RStudio).
 
 If you know the path to your project you can call it directly from the console:
 
@@ -51,8 +61,8 @@ project <- file.path(tempdir(), "demo_project")
 
 create_project_skeleton(project_root = project, overwrite = TRUE)
 
-# the top-level layout that was created
-list.dirs(project, recursive = FALSE, full.names = FALSE)
+# the top-level files and folders that were created
+list.files(project, all.files = TRUE, no.. = TRUE)
 ```
 
 The skeleton separates raw data, processed data, analysis code, outputs, and
@@ -62,7 +72,10 @@ documentation:
 my_project/
 ├── .gitattributes
 ├── .gitignore
+├── _quarto.yml
+├── CITATION.cff
 ├── LICENSE
+├── my_project.Rproj
 ├── README.md
 ├── code/
 │   ├── analysis.qmd
@@ -76,18 +89,43 @@ my_project/
 │   └── raw/
 ├── methods/
 ├── preregistration/
-└── reports/
+├── reports/
+└── tools/
+    ├── project_creator.qmd
+    ├── project_validator.qmd
+    └── style_all_files.qmd
+```
+
+The `code/processing.qmd` template includes a chunk that writes a codebook
+(data dictionary) for the processed data, with each variable's type, missing
+values and range filled in, and its description, units and coding left for
+you to complete.
+
+### Multi-study projects
+
+For more than one study, set `studies` and choose a `layout`: `"by_study"`
+(the default) gives each study its own copy of the single-study structure,
+and `"by_type"` keeps one `code/`, `data/`, etc. with a subfolder per study
+inside each. `validator()` detects the layout automatically.
+
+```{r, eval = FALSE}
+create_project_skeleton("~/git/my_project", studies = 2, layout = "by_type")
 ```
 
 ## Validating a project
 
 `validator()` checks a project against the psych-DS-ish conventions and returns
-a table of tests, each marked `PASS`, `FAIL`, or `SKIP` (the check could not be
-run), with guidance on how to fix any failures. A freshly created skeleton fails
-only one test, as a reminder to replace the template text in its `README.md`.
-Four tests are skipped: the raw data check, because the project is not yet a git
-repository; the rendered `.html` check, because nothing has been rendered; and
-the two codebook checks, because there is no processed data yet:
+a table of tests, each marked `PASS`, `FAIL`, `WARN`, or `SKIP`, with guidance
+on how to fix anything that does not pass. `WARN` is used for checks that
+concern full psych-DS compliance rather than the project being broken, such as
+data file names that do not follow the psych-DS `key-value` convention. `SKIP`
+means the check could not be run.
+
+A freshly created skeleton fails only one test, as a reminder to replace the
+template text in its `README.md`. Several are skipped: the raw data check,
+because the project is not yet a git repository; the rendered `.html` check,
+because nothing has been rendered; and the codebook and data file name checks,
+because there are no data yet:
 
 ```{r}
 res <- validator(project_root = project)
@@ -99,11 +137,29 @@ file type is allowed to live (for example, data files under `data/`, scripts
 under `code/` or `tools/`), that filenames contain no spaces, that raw data have
 not changed since they were first committed to git, that rendered `.html` files
 are up to date, that code contains no `setwd()` calls or absolute paths, and
-that every processed data file has a completed codebook. See
-`?validator` for the full set of rules.
+that every data file has a completed codebook. See `?validator` for the full
+set of rules.
 
 To fail a continuous integration job (e.g., GitHub Actions) when any check
 fails, use `validator(strict = TRUE)`.
+
+## Describing the data for psych-DS
+
+A completed codebook `.csv` is all `validator()` requires. If you also want the
+more psych-DS compliant `dataset_description.json`, `write_dataset_description()`
+creates it in the project root from the project's codebooks, so each variable
+is still described only once:
+
+```{r, eval = FALSE}
+write_dataset_description(
+  project_root = ".",
+  name = "My study",
+  description = "What the dataset contains"
+)
+```
+
+psychdsish does not check full psych-DS compliance itself: use the
+[psych-DS validator](https://psych-ds.github.io/validator/) for that.
 
 ## Deleting a skeleton
 
@@ -131,6 +187,8 @@ unlink(project, recursive = TRUE)
 
 - `?create_project_skeleton` for every directory and template that is created.
 - `?validator` for the complete list of validation rules.
+- `?write_dataset_description` for how codebook columns map onto psych-DS
+  metadata.
 - The package also ships small helpers for tidying code style
   (`style_all_files()`, `poorly_styled_code()`) and for spotting unused
   dependencies and objects (`check_unused_dependencies()`,
