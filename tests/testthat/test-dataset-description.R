@@ -290,10 +290,16 @@ test_that("write_dataset_description lists exactly the columns of the *_data.csv
     )
   )
 
-  expect_message(
-    res <- write_dataset_description(root, name = "S", description = "D"),
-    "placeholder description: ip"
+  messages <- character(0)
+  res <- withCallingHandlers(
+    write_dataset_description(root, name = "S", description = "D"),
+    message = function(m) {
+      messages <<- c(messages, conditionMessage(m))
+      invokeRestart("muffleMessage")
+    }
   )
+  expect_true(any(grepl("placeholder description: ip", messages)))
+  expect_true(any(grepl("Left out.*old_variable", messages)))
   expect_setequal(res$variables, c("id", "rt", "ip"))
   expect_equal(res$undocumented, "ip")
   expect_equal(res$dropped, "old_variable")
@@ -384,4 +390,31 @@ test_that("the skeleton includes a .psychdsignore", {
   on.exit(unlink(root, recursive = TRUE, force = TRUE), add = TRUE)
   ignore <- readLines(file.path(root, ".psychdsignore"))
   expect_true(all(c("code/", "outputs/", "*_codebook.*") %in% ignore))
+})
+
+test_that("validator(psychds = TRUE) runs the official psych-DS validator", {
+  root <- file.path(tempdir(), paste0("psychdsish_official_", sample.int(1e6, 1)))
+  create_project_skeleton(root, quiet = TRUE)
+  on.exit(unlink(root, recursive = TRUE, force = TRUE), add = TRUE)
+  test <- "Dataset passes the official psych-DS validator"
+
+  # not run unless asked for
+  expect_false(test %in% validator(project_root = root)$Test)
+
+  res <- validator(project_root = root, psychds = TRUE)
+  expect_true(test %in% res$Test)
+  skip_if_not_installed("psychds")
+  skip_if(!nzchar(Sys.which("node")), "Node.js is not installed")
+
+  # no dataset_description.json yet: a psych-DS error, reported as WARN
+  expect_true(test %in% warned_tests(res))
+  expect_match(res$`Details / Guidance`[res$Test == test], "MISSING_DATASET_DESCRIPTION", fixed = TRUE)
+  expect_false(test %in% failed_tests(res))
+
+  processed <- file.path(root, "data", "processed")
+  write.csv(data.frame(id = 1:2), file.path(processed, "stage-processed_data.csv"), row.names = FALSE)
+  make_codebook(processed, "stage-processed", data.frame(variable = "id", description = "Identifier", units = "none", coding = "none"))
+  write_dataset_description(root, name = "S", description = "D", quiet = TRUE)
+  res <- validator(project_root = root, psychds = TRUE)
+  expect_false(test %in% warned_tests(res))
 })

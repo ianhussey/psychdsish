@@ -7,7 +7,8 @@
 validator(
   project_root = "../",
   exclude_dirs = c("renv", "packrat", "_site", "_book", "_freeze", "node_modules"),
-  strict = FALSE
+  strict = FALSE,
+  psychds = FALSE
 )
 }
 \arguments{
@@ -25,6 +26,13 @@ checked.}
 listing the failed checks and how to fix them. Useful in continuous
 integration (e.g., GitHub Actions), where the error makes the job fail.
 Defaults to \code{FALSE}.}
+
+\item{psychds}{Logical. If \code{TRUE}, also run the official psych-DS
+validator, which the 'psychds' package bundles, and report whether the
+project is a valid psych-DS dataset. Its errors are listed as a \code{"WARN"},
+like the other psych-DS checks, so they do not affect \code{strict}. Requires
+the 'psychds' package and Node.js (\url{https://nodejs.org}); the check is
+reported as \code{"SKIP"} if either is missing. Defaults to \code{FALSE}.}
 }
 \value{
 A tibble of class \code{psychdsish_validation} with one row per check

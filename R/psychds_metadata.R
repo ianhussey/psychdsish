@@ -199,3 +199,83 @@ psychds_json_problems <- function(project_root) {
   }
   problems
 }
+
+# Results of the official psych-DS validator, bundled with the 'psychds'
+# package, as validator() rows. psych-DS errors are reported as WARN, like
+# psychdsish's own psych-DS checks; psych-DS warnings are only counted,
+# because many concern folders that psychdsish names differently.
+psychds_official_results <- function(project_root) {
+  test <- "Dataset passes the official psych-DS validator"
+  skip <- function(details) {
+    tibble::tibble(test = test, status = "SKIP", details = details)
+  }
+  if (!requireNamespace("psychds", quietly = TRUE)) {
+    return(skip("Install the 'psychds' package to run the official psych-DS validator: install.packages(\"psychds\")."))
+  }
+  node <- Sys.which("node")
+  if (!nzchar(node)) {
+    return(skip("The official psych-DS validator needs Node.js (https://nodejs.org). Install it, restart R, and run this again."))
+  }
+  script <- system.file("node", "validate.bundle.mjs", package = "psychds")
+  if (!nzchar(script)) {
+    return(skip("The installed 'psychds' package does not include its validator script; run psychds::validate_dataset() instead."))
+  }
+
+  qtype <- if (.Platform$OS.type == "windows") "cmd" else "sh"
+  out <- tryCatch(
+    suppressWarnings(system2(
+      node,
+      args = c(
+        shQuote(script, type = qtype),
+        shQuote(normalizePath(project_root), type = qtype),
+        "--json"
+      ),
+      stdout = TRUE,
+      stderr = FALSE
+    )),
+    error = function(e) NULL
+  )
+  json_line <- utils::tail(grep("^\\s*\\{", out, value = TRUE), 1)
+  res <- if (length(json_line)) {
+    tryCatch(jsonlite::fromJSON(json_line, simplifyVector = FALSE), error = function(e) NULL)
+  }
+  if (is.null(res)) {
+    return(skip("The official psych-DS validator did not return results; run psychds::validate_dataset() to see its output."))
+  }
+
+  issues <- res$issues %||% list()
+  severity <- vapply(issues, function(i) as.character(i$severity %||% ""), "")
+  errors <- issues[severity == "error"]
+  n_warnings <- sum(severity == "warning")
+  describe <- function(i) {
+    files <- vapply(i$files %||% list(), function(f) as.character(f$path %||% f$name %||% ""), "")
+    paste0(
+      i$key,
+      ": ",
+      trimws(gsub("\\s+", " ", i$reason %||% "")),
+      if (length(files)) paste0(" Files: ", paste(files, collapse = ", "), ".")
+    )
+  }
+  details <- if (length(errors)) {
+    paste0(
+      paste(vapply(errors, describe, ""), collapse = " | "),
+      " Run psychdsish::write_dataset_description() for metadata errors."
+    )
+  } else {
+    ""
+  }
+  if (n_warnings > 0) {
+    details <- paste0(
+      details,
+      if (nzchar(details)) " ",
+      "(",
+      n_warnings,
+      " psych-DS recommendation(s) not shown; run psychds::validate_dataset(verbose = TRUE) to see them.)"
+    )
+  }
+  tibble::tibble(
+    test = test,
+    status = if (isTRUE(res$valid) && length(errors) == 0) "PASS" else "WARN",
+    details = details
+  )
+}

@@ -83,8 +83,9 @@
 #'     before analysis) (if `quarto_yml = TRUE`)
 #'   \item `CITATION.cff` - citation metadata template; GitHub uses it to show
 #'     a "Cite this repository" button
-#'   \item `.psychdsignore` - lists the files that the official psych-DS
-#'     validator should not check (code, documents, codebooks, outputs)
+#'   \item `.psychdsignore` - lists the files that psych-DS validators should
+#'     not check (code, documents, codebooks, outputs), as the psych-DS
+#'     specification recommends
 #'   \item `.gitignore` - ignores R history, session data, caches, temp files,
 #'     OS-specific clutter, and large output directories
 #'   \item `code/analysis.qmd` - Quarto analysis template with metadata, setup

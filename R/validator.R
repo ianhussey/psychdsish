@@ -20,6 +20,12 @@
 #'   listing the failed checks and how to fix them. Useful in continuous
 #'   integration (e.g., GitHub Actions), where the error makes the job fail.
 #'   Defaults to `FALSE`.
+#' @param psychds Logical. If `TRUE`, also run the official psych-DS
+#'   validator, which the 'psychds' package bundles, and report whether the
+#'   project is a valid psych-DS dataset. Its errors are listed as a `"WARN"`,
+#'   like the other psych-DS checks, so they do not affect `strict`. Requires
+#'   the 'psychds' package and Node.js (<https://nodejs.org>); the check is
+#'   reported as `"SKIP"` if either is missing. Defaults to `FALSE`.
 #'
 #' @details
 #' The project's layout is detected from its folders: multi-study "by study"
@@ -124,7 +130,8 @@
 validator <- function(
   project_root = "../",
   exclude_dirs = c("renv", "packrat", "_site", "_book", "_freeze", "node_modules"),
-  strict = FALSE
+  strict = FALSE,
+  psychds = FALSE
 ) {
   # --- Configuration ---
   project_root <- fs::path_abs(project_root)
@@ -1123,6 +1130,11 @@ validator <- function(
         }
       )
     )
+  }
+
+  # --- Official psych-DS validator (optional) ---
+  if (isTRUE(psychds)) {
+    results <- dplyr::bind_rows(results, psychds_official_results(project_root))
   }
 
   # --- 6) Present results ---

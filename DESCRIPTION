@@ -55,6 +55,7 @@ Suggests:
     covr,
     knitr,
     kableExtra,
+    psychds,
     rstudioapi,
     spelling,
     testthat (>= 3.0.0)
