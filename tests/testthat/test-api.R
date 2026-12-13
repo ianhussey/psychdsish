@@ -41,7 +41,11 @@ test_that("validator() defaults to the working directory", {
   on.exit(unlink(root, recursive = TRUE, force = TRUE), add = TRUE)
   old <- setwd(root)
   on.exit(setwd(old), add = TRUE)
-  expect_equal(summary(validator())$project_root, summary(validator(root))$project_root)
+  # macOS's /var is a link to /private/var, so compare resolved paths
+  expect_equal(
+    normalizePath(summary(validator())$project_root),
+    normalizePath(summary(validator(root))$project_root)
+  )
 })
 
 test_that("searches skip hidden directories and generated ones", {
