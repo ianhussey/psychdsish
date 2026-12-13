@@ -1,0 +1,49 @@
+url: https://ianhussey.github.io/psychdsish/
+
+template:
+  bootstrap: 5
+
+navbar:
+  structure:
+    left: [intro, reference, news]
+    right: [search, github]
+
+reference:
+  - title: Create a project
+    desc: >
+      Write a psych-DS-ish project skeleton: folders, README, licence,
+      citation file, '.gitignore', and 'Quarto' templates for processing and
+      analysis code, for single- or multi-study projects.
+    contents:
+      - create_project_skeleton
+      - create_psychdsish_project
+  - title: Check a project
+    desc: >
+      Report whether a project follows the psych-DS-ish conventions, and how
+      to fix it where it does not.
+    contents:
+      - validator
+      - validator_addin
+  - title: Describe the data (psych-DS metadata)
+    desc: >
+      Generate a psych-DS 'dataset_description.json' from the project's
+      codebooks.
+    contents:
+      - write_dataset_description
+  - title: Tidy up code
+    desc: >
+      Restyle code to the tidyverse style guide, and find packages and
+      objects that are loaded or created but never used.
+    contents:
+      - style_all_files
+      - poorly_styled_code
+      - check_unused_dependencies
+      - check_unused_objects
+      - check_unused_objects_single_file
+  - title: Remove a project
+    desc: Delete a project skeleton, mainly for testing.
+    contents:
+      - delete_project_skeleton
+  - title: Package overview
+    contents:
+      - psychdsish-package

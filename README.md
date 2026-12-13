@@ -1,8 +1,8 @@
-<img src="man/figures/logo.png" width="30%" alt="psychdsish logo" />
-
-# psych-DS-ish
+# psych-DS-ish <img src="man/figures/logo.png" align="right" height="139" alt="psychdsish logo" />
 
 <!-- badges: start -->
+[![CRAN status](https://www.r-pkg.org/badges/version/psychdsish)](https://CRAN.R-project.org/package=psychdsish)
+
 [![R-CMD-check](https://github.com/ianhussey/psychdsish/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/ianhussey/psychdsish/actions/workflows/R-CMD-check.yaml)
 
 [![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
@@ -18,14 +18,24 @@ Standardization of project structures is both very useful and, let's face it, no
 
 It also has a validator function that lets users check that their project is still compliant with the standard and, if not, tells them how to rectify it.
 
+Documentation, including a getting-started guide and the full function reference, is at [ianhussey.github.io/psychdsish](https://ianhussey.github.io/psychdsish/).
+
 ## Installation
 
-You can install the development version of `psychdsish` from GitHub with:
+Install the released version of `psychdsish` from CRAN:
+
+``` r
+install.packages("psychdsish")
+```
+
+Or the development version from GitHub:
 
 ``` r
 # install.packages("remotes")
 remotes::install_github("ianhussey/psychdsish")
 ```
+
+Restart RStudio after installing so that the New Project wizard and the Addin appear.
 
 ## Quickstart
 
@@ -144,7 +154,7 @@ github_repository_name/
 
 ## Creating a new project
 
-**GUI option in RStudio:** after installing psychdsish, restart RStudio, then go to *File > New Project > New Directory > psych-DS-ish Project*. Enter a directory name, choose whether to create a `_quarto.yml` (on by default), and click *Create Project*. RStudio creates the skeleton below, opens it as a project, and opens `README.md`, `code/processing.qmd`, and `code/analysis.qmd`.
+**GUI option in RStudio:** after installing psychdsish, restart RStudio, then go to *File > New Project > New Directory > psych-DS-ish Project*. Enter a directory name, choose whether to create a `_quarto.yml` (on by default), set the number of studies and the multi-study layout if there is more than one study, and click *Create Project*. RStudio creates the skeleton below, opens it as a project, and opens `README.md`, `code/processing.qmd`, and `code/analysis.qmd`.
 
 **CLI option in RStudio, Positron, or any other editor:** Run this from the R console, then open the folder:
 
@@ -333,4 +343,4 @@ Code is MIT licenced © Ian Hussey (2025-2026)
 
 ## Suggested citation
 
-Hussey, I. (2026). psychdsish: Keep data, R code, and outputs organized and reproducible. [Computer software] [https://github.com/ianhussey/psychdsish](https://github.com/ianhussey/psychdsish) [doi:10.5281/zenodo.21441984](https://doi.org/10.5281/zenodo.21441984).
+Hussey, I. (2026). psychdsish: Keep data, R code, and outputs organized and reproducible. [Computer software] [https://CRAN.R-project.org/package=psychdsish](https://CRAN.R-project.org/package=psychdsish) [https://github.com/ianhussey/psychdsish](https://github.com/ianhussey/psychdsish) [doi:10.5281/zenodo.21441984](https://doi.org/10.5281/zenodo.21441984).

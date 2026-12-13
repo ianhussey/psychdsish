@@ -1,3 +1,14 @@
+# psychdsish (development version)
+
+## Documentation
+
+* New documentation website at <https://ianhussey.github.io/psychdsish/>,
+  with the function reference grouped by task. Its URL is in DESCRIPTION.
+* The README now covers installing from CRAN, and the "Get started" vignette
+  is brought up to date with the current features: the optional
+  `dataset_description.json`, multi-study projects, the RStudio New Project
+  wizard and Addin, and `WARN` results from `validator()`.
+
 # psychdsish 0.2.3
 
 Changes in response to the CRAN review.
