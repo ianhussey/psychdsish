@@ -38,7 +38,7 @@ project <- file.path(tempdir(), "my_project")
 create_project_skeleton(project, quiet = TRUE)
 validator_addin(project, viewer = FALSE)
 #> ── psych-DS-ish validation ─────────────────────────────────────────────────────
-#> /tmp/RtmpUBqQ0B/my_project
+#> /tmp/RtmptJq66j/my_project
 #> Layout: single study
 #> ✖ FAIL README has been customised (no template placeholders)
 #>        Replace the template text in README.md: '# Project Title'; 'Add aims, data sources, and reproduction steps.'; 'Authors (Year). Title. URL.'

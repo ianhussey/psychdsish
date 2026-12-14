@@ -119,7 +119,7 @@ write.csv(
 )
 
 write_dataset_description(project, name = "My study", description = "A demo")
-#> Wrote /tmp/RtmpUBqQ0B/psychds_project/dataset_description.json with 2 variable(s).
+#> Wrote /tmp/RtmptJq66j/psychds_project/dataset_description.json with 2 variable(s).
 cat(readLines(file.path(project, "dataset_description.json")), sep = "\n")
 #> {
 #>   "@context": "https://schema.org/",

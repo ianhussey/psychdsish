@@ -1,5 +1,9 @@
 # Changelog
 
+## psychdsish 0.3.2
+
+- R-CMD-check CI no longer runs R-devel.
+
 ## psychdsish 0.3.1
 
 - The README shows a test-coverage badge. The coverage workflow reports
