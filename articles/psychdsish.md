@@ -73,7 +73,7 @@ directory:
 project <- file.path(tempdir(), "demo_project")
 
 create_project_skeleton(project_root = project, overwrite = TRUE)
-#> Created 21, overwrote 0, and skipped 0 existing files in /tmp/Rtmp7m3eM6/demo_project.
+#> Created 21, overwrote 0, and skipped 0 existing files in /tmp/Rtmpy1HCnX/demo_project.
 
 # the top-level files and folders that were created
 list.files(project, all.files = TRUE, no.. = TRUE)
@@ -156,7 +156,7 @@ there are no data yet:
 res <- validator(project_root = project)
 res
 #> ── psych-DS-ish validation ─────────────────────────────────────────────────────
-#> /tmp/Rtmp7m3eM6/demo_project
+#> /tmp/Rtmpy1HCnX/demo_project
 #> Layout: single study
 #> ✖ FAIL README has been customised (no template placeholders)
 #>        Replace the template text in README.md: '# Project Title'; 'Add aims, data sources, and reproduction steps.'; 'Authors (Year). Title. URL.'

@@ -83,12 +83,12 @@ writeLines("x<-c(1,2 ,3)", file.path(project, "messy.R"))
 
 # Preview which files would be styled
 style_all_files(project, dry_run = TRUE)
-#> [1] "/tmp/Rtmp3gubsi/style_demo/messy.R"
+#> [1] "/tmp/RtmpUBqQ0B/style_demo/messy.R"
 
 # Style them
 style_all_files(project)
 #> Styling  1  files:
-#>  /tmp/Rtmp3gubsi/style_demo/messy.R ℹ 
+#>  /tmp/RtmpUBqQ0B/style_demo/messy.R ℹ 
 #> ────────────────────────────────────────
 #> Status   Count   Legend 
 #> ✔   0   File unchanged.

@@ -1,5 +1,11 @@
 # Changelog
 
+## psychdsish 0.3.1
+
+- The README shows a test-coverage badge. The coverage workflow reports
+  coverage in the job summary and, on main, writes the badge to a
+  `badges` branch, instead of uploading to a coverage service.
+
 ## psychdsish 0.3.0
 
 ### Breaking changes

@@ -11,13 +11,13 @@ Source:
 [`DESCRIPTION`](https://github.com/ianhussey/psychdsish/blob/main/DESCRIPTION)
 
 Hussey I (2026). *psychdsish: Keep Data, R Code, and Outputs Organized
-and Reproducible*. R package version 0.3.0,
+and Reproducible*. R package version 0.3.1,
 <https://github.com/ianhussey/psychdsish>.
 
     @Manual{,
       title = {psychdsish: Keep Data, R Code, and Outputs Organized and Reproducible},
       author = {Ian Hussey},
       year = {2026},
-      note = {R package version 0.3.0},
+      note = {R package version 0.3.1},
       url = {https://github.com/ianhussey/psychdsish},
     }

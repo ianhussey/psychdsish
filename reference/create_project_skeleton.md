@@ -248,7 +248,7 @@ Quarto `.qmd` files are pre-filled with:
 # e.g., create_project_skeleton("~/git/my_project")
 project <- file.path(tempdir(), "my_project")
 create_project_skeleton(project)
-#> Created 21, overwrote 0, and skipped 0 existing files in /tmp/Rtmp3gubsi/my_project.
+#> Created 21, overwrote 0, and skipped 0 existing files in /tmp/RtmpUBqQ0B/my_project.
 list.files(project, all.files = TRUE)
 #>  [1] "."                ".."               ".gitattributes"   ".gitignore"      
 #>  [5] ".psychdsignore"   "CITATION.cff"     "LICENSE"          "README.md"       
@@ -263,7 +263,7 @@ create_project_skeleton(
   authors = person("Ian", "Hussey", comment = c(ORCID = "0000-0001-8906-7559")),
   license = "CC0-1.0"
 )
-#> Created 21, overwrote 0, and skipped 0 existing files in /tmp/Rtmp3gubsi/with_metadata.
+#> Created 21, overwrote 0, and skipped 0 existing files in /tmp/RtmpUBqQ0B/with_metadata.
 cat(readLines(file.path(with_metadata, "CITATION.cff")), sep = "\n")
 #> # Citation metadata for this project, in Citation File Format (CFF).
 #> # On GitHub, this file adds a 'Cite this repository' button to the
@@ -280,24 +280,24 @@ cat(readLines(file.path(with_metadata, "CITATION.cff")), sep = "\n")
 #>   - family-names: "Hussey"
 #>     given-names: "Ian"
 #>     orcid: "https://orcid.org/0000-0001-8906-7559"
-#> date-released: "2026-12-13"
+#> date-released: "2026-12-14"
 #> license: CC0-1.0
 #> repository-code: "https://github.com/username/repository"
 #> # doi: 10.5281/zenodo.0000000
 
 # Running it again skips existing files, unless overwrite = TRUE
 create_project_skeleton(project)
-#> Created 0, overwrote 0, and skipped 21 existing files in /tmp/Rtmp3gubsi/my_project (use overwrite = TRUE to replace them).
+#> Created 0, overwrote 0, and skipped 21 existing files in /tmp/RtmpUBqQ0B/my_project (use overwrite = TRUE to replace them).
 
 # A project with two studies, one folder per study (study_1/code/, ...)
 two_studies <- file.path(tempdir(), "two_studies")
 create_project_skeleton(two_studies, studies = 2)
-#> Created 30, overwrote 0, and skipped 0 existing files in /tmp/Rtmp3gubsi/two_studies.
+#> Created 30, overwrote 0, and skipped 0 existing files in /tmp/RtmpUBqQ0B/two_studies.
 
 # The same, with one subfolder per study inside each folder (code/study_1/, ...)
 by_type <- file.path(tempdir(), "two_studies_by_type")
 create_project_skeleton(by_type, studies = 2, layout = "by_type")
-#> Created 30, overwrote 0, and skipped 0 existing files in /tmp/Rtmp3gubsi/two_studies_by_type.
+#> Created 30, overwrote 0, and skipped 0 existing files in /tmp/RtmpUBqQ0B/two_studies_by_type.
 
 unlink(c(project, with_metadata, two_studies, by_type), recursive = TRUE)
 ```

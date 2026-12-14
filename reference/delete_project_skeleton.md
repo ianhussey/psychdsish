@@ -123,7 +123,7 @@ delete_project_skeleton(project, keep_file = keep, dry_run = TRUE)
 # confirmation: only use it when you are sure.
 delete_project_skeleton(project, keep_file = keep, confirm = FALSE)
 #> Deleted: .gitattributes, .gitignore, .psychdsignore, CITATION.cff, LICENSE, README.md, _quarto.yml, code, data, methods, my_project.Rproj, preregistration, reports, tools/project_validator.qmd, tools/style_all_files.qmd
-#> Protected file: /tmp/Rtmp3gubsi/my_project/tools/project_creator.qmd
+#> Protected file: /tmp/RtmpUBqQ0B/my_project/tools/project_creator.qmd
 list.files(project, recursive = TRUE)
 #> [1] "tools/project_creator.qmd"
 
