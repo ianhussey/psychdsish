@@ -11,6 +11,8 @@
 ^Meta$
 ^CITATION\.cff$
 ^man/figures/logo_orig\.png$
+^man/figures/logo\.R$
+^man/figures/logo-large\.png$
 ^man/figures/standards_proliferate\.png$
 ^CRAN-SUBMISSION$
 ^_pkgdown\.yml$
