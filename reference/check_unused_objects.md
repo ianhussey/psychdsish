@@ -77,6 +77,6 @@ writeLines(
 )
 check_unused_objects(project)
 #>                                             file unused_objects
-#> 1 /tmp/RtmptJq66j/unused_objects_demo/analysis.R            df2
+#> 1 /tmp/RtmpDDOlkV/unused_objects_demo/analysis.R            df2
 unlink(project, recursive = TRUE)
 ```

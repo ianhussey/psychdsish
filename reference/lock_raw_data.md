@@ -71,7 +71,7 @@ write.csv(
 )
 
 lock_raw_data(project)
-#> Wrote /tmp/RtmptJq66j/locked_project/raw_data_checksums.md5: 1 raw data file(s) recorded (1 added).
+#> Wrote /tmp/RtmpDDOlkV/locked_project/raw_data_checksums.md5: 1 raw data file(s) recorded (1 added).
 readLines(file.path(project, "raw_data_checksums.md5"))
 #> [1] "03e01e98f2ddbd8fd0813009a55d011c  data/raw/task-stroop_stage-raw_data.csv"
 
@@ -84,7 +84,7 @@ write.csv(
 results <- validator(project)
 results[results$Test == "Raw data match their recorded checksums", ]
 #> ── psych-DS-ish validation ─────────────────────────────────────────────────────
-#> /tmp/RtmptJq66j/locked_project
+#> /tmp/RtmpDDOlkV/locked_project
 #> Layout: single study
 #> ✖ FAIL Raw data match their recorded checksums
 #>        Modified: data/raw/task-stroop_stage-raw_data.csv. Raw data should be read-only: restore the original files. If the change was intended (e.g., to remove private data), run psychdsish::lock_raw_data(update = TRUE).

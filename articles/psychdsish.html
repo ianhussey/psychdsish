@@ -121,7 +121,7 @@ directory:</p>
 <code class="sourceCode R"><span><span class="va">project</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"demo_project"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/create_project_skeleton.html">create_project_skeleton</a></span><span class="op">(</span>project_root <span class="op">=</span> <span class="va">project</span>, overwrite <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Created 21, overwrote 0, and skipped 0 existing files in /tmp/RtmpuLdIVA/demo_project.</span></span>
+<span><span class="co">#&gt; Created 21, overwrote 0, and skipped 0 existing files in /tmp/RtmpDVcKpY/demo_project.</span></span>
 <span></span>
 <span><span class="co"># the top-level files and folders that were created</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/list.files.html" class="external-link">list.files</a></span><span class="op">(</span><span class="va">project</span>, all.files <span class="op">=</span> <span class="cn">TRUE</span>, no.. <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
@@ -195,7 +195,7 @@ codebook and data file name checks, because there are no data yet:</p>
 <code class="sourceCode R"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/validator.html">validator</a></span><span class="op">(</span>project_root <span class="op">=</span> <span class="va">project</span><span class="op">)</span></span>
 <span><span class="va">res</span></span>
 <span><span class="co">#&gt; ── psych-DS-ish validation ─────────────────────────────────────────────────────</span></span>
-<span><span class="co">#&gt; <span style="color: #555555;">/tmp/RtmpuLdIVA/demo_project</span></span></span>
+<span><span class="co">#&gt; <span style="color: #555555;">/tmp/RtmpDVcKpY/demo_project</span></span></span>
 <span><span class="co">#&gt; <span style="color: #555555;">Layout: single study</span></span></span>
 <span><span class="co">#&gt; <span style="color: #BB0000;">✖ FAIL</span> README has been customised (no template placeholders)</span></span>
 <span><span class="co">#&gt;        <span style="color: #555555;">Replace the template text in README.md: '# Project Title'; 'Add aims, data sources, and reproduction steps.'; 'Authors (Year). Title. URL.'</span></span></span>

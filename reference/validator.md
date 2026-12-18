@@ -180,7 +180,7 @@ create_project_skeleton(project, quiet = TRUE)
 results <- validator(project)
 results
 #> ── psych-DS-ish validation ─────────────────────────────────────────────────────
-#> /tmp/RtmptJq66j/my_project
+#> /tmp/RtmpDDOlkV/my_project
 #> Layout: single study
 #> ✖ FAIL README has been customised (no template placeholders)
 #>        Replace the template text in README.md: '# Project Title'; 'Add aims, data sources, and reproduction steps.'; 'Authors (Year). Title. URL.'
@@ -244,7 +244,7 @@ summary(results)$passed
 # Throw an error if any check fails, e.g., to fail a GitHub Actions job
 try(validator(project, strict = TRUE))
 #> Error in validator(project, strict = TRUE) : 
-#>   1 of 37 psych-DS-ish checks failed in /tmp/RtmptJq66j/my_project.
+#>   1 of 37 psych-DS-ish checks failed in /tmp/RtmpDDOlkV/my_project.
 #> ✖ README has been customised (no template placeholders): Replace the template
 #>   text in README.md: '# Project Title'; 'Add aims, data sources, and
 #>   reproduction steps.'; 'Authors (Year). Title. URL.'
